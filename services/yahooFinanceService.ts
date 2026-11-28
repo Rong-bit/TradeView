@@ -958,6 +958,121 @@ export const fetchCurrentPrices = async (
   const symbols    = tickers.map((t, i) => toYahoo(t, markets?.[i]));
   const currencies = neededCurrencies(markets ?? []);
 
+  const attachLimitState = (
+    data: PriceData,
+    market: YahooMarket | undefined,
+    ticker?: string,
+  ): PriceData => {
+    if (!market) return data;
+    const limitState = detectLimitState({
+      market,
+      price: data.price,
+      previousClose: data.previousClose,
+      limitUp: data.limitUp,
+      limitDown: data.limitDown,
+      ticker,
+    });
+    if (!limitState) {
+      if (!data.limitState) return data;
+      const { limitState: _drop, ...rest } = data;
+      return rest;
+    }
+    return { ...data, limitState };
+  };
+
+  /** 換匯（若有匯率）後再掛漲跌停，進度回呼與最終結果共用 */
+  const finalizePrice = (
+    data: PriceData,
+    index: number,
+    rateMap: Record<string, number> | null,
+  ): PriceData => {
+    const market = markets?.[index];
+    const ticker = tickers[index];
+    const expectedCcy =
+      options?.quoteCurrencies?.[index]?.toUpperCase() ||
+      (market ? marketToExpectedQuoteCurrency(market) : null);
+    if (!expectedCcy) return attachLimitState(data, market, ticker);
+
+    let fromCcy = (data.currency ?? '').toUpperCase();
+    let normalizedPrice = data.price;
+    let normalizedChange = data.change;
+    let normalizedPrev = data.previousClose;
+    let normalizedLimitUp = data.limitUp;
+    let normalizedLimitDown = data.limitDown;
+
+    if (fromCcy === 'GBX') {
+      fromCcy = 'GBP';
+      normalizedPrice /= 100;
+      normalizedChange /= 100;
+      if (normalizedPrev !== undefined) normalizedPrev /= 100;
+      if (normalizedLimitUp !== undefined) normalizedLimitUp /= 100;
+      if (normalizedLimitDown !== undefined) normalizedLimitDown /= 100;
+    }
+
+    const toCcy = expectedCcy.toUpperCase();
+    if (!fromCcy || fromCcy === toCcy) {
+      return attachLimitState(
+        {
+          ...data,
+          price: normalizedPrice,
+          change: normalizedChange,
+          previousClose: normalizedPrev,
+          limitUp: normalizedLimitUp,
+          limitDown: normalizedLimitDown,
+          currency: fromCcy || data.currency,
+        },
+        market,
+        ticker,
+      );
+    }
+
+    if (!rateMap) {
+      // 匯率尚未就緒：仍掛漲跌停；若來源是 GBX 先換成 GBP，跨幣別換匯等匯率到齊
+      const wasGbx = (data.currency ?? '').toUpperCase() === 'GBX';
+      return attachLimitState(
+        wasGbx
+          ? {
+              ...data,
+              price: normalizedPrice,
+              change: normalizedChange,
+              previousClose: normalizedPrev,
+              limitUp: normalizedLimitUp,
+              limitDown: normalizedLimitDown,
+              currency: 'GBP',
+            }
+          : data,
+        market,
+        ticker,
+      );
+    }
+
+    const fromRate = rateToTwd(fromCcy, rateMap);
+    const toRate = rateToTwd(toCcy, rateMap);
+    if (fromRate > 0 && toRate > 0) {
+      const factor = fromRate / toRate;
+      return attachLimitState(
+        {
+          ...data,
+          price: normalizedPrice * factor,
+          change: normalizedChange * factor,
+          previousClose: normalizedPrev !== undefined ? normalizedPrev * factor : undefined,
+          limitUp: normalizedLimitUp !== undefined ? normalizedLimitUp * factor : undefined,
+          limitDown: normalizedLimitDown !== undefined ? normalizedLimitDown * factor : undefined,
+          currency: toCcy,
+        },
+        market,
+        ticker,
+      );
+    }
+    return attachLimitState(data, market, ticker);
+  };
+
+  let rateMapReady: Record<string, number> | null = null;
+  const ratesPromise = fetchRates(currencies).then(r => {
+    rateMapReady = r;
+    return r;
+  });
+
   async function batchPrices(): Promise<(PriceData | null)[]> {
     const out: (PriceData | null)[] = new Array(symbols.length).fill(null);
     const twCodes: string[] = [];
@@ -984,7 +1099,7 @@ export const fetchCurrentPrices = async (
       const partial: Record<string, PriceData> = {};
       tickers.forEach((t, i) => {
         const p = out[i];
-        if (p) partial[t] = p;
+        if (p) partial[t] = finalizePrice(p, i, rateMapReady);
       });
       if (Object.keys(partial).length) options.onProgress(partial);
     };
@@ -1020,94 +1135,13 @@ export const fetchCurrentPrices = async (
     return out;
   }
 
-  const [priceList, rateMap] = await Promise.all([batchPrices(), fetchRates(currencies)]);
-
-  const attachLimitState = (data: PriceData, market: YahooMarket | undefined): PriceData => {
-    if (!market) return data;
-    const limitState = detectLimitState({
-      market,
-      price: data.price,
-      previousClose: data.previousClose,
-      limitUp: data.limitUp,
-      limitDown: data.limitDown,
-    });
-    if (!limitState) {
-      if (!data.limitState) return data;
-      const { limitState: _drop, ...rest } = data;
-      return rest;
-    }
-    return { ...data, limitState };
-  };
+  const [priceList, rateMap] = await Promise.all([batchPrices(), ratesPromise]);
 
   const prices: Record<string, PriceData> = {};
   tickers.forEach((t, i) => {
     const p = priceList[i];
     if (!p) return;
-    const market = markets?.[i];
-
-    // 目標：讓 prices[t].price / change 都成為「下游報價幣別」（預設=市場幣；可覆蓋為 USD 等）。
-    const expectedCcy =
-      options?.quoteCurrencies?.[i]?.toUpperCase() ||
-      (markets?.[i] ? marketToExpectedQuoteCurrency(markets[i]) : null);
-    if (!expectedCcy) {
-      prices[t] = attachLimitState(p, market);
-      return;
-    }
-
-    let fromCcy = (p.currency ?? '').toUpperCase();
-    let normalizedPrice = p.price;
-    let normalizedChange = p.change;
-    let normalizedPrev = p.previousClose;
-    let normalizedLimitUp = p.limitUp;
-    let normalizedLimitDown = p.limitDown;
-
-    // 英股有時 quote 會是 GBX（pence），程式期望 market=UK 的 quote 是 GBP
-    if (fromCcy === 'GBX') {
-      fromCcy = 'GBP';
-      normalizedPrice /= 100;
-      normalizedChange /= 100;
-      if (normalizedPrev !== undefined) normalizedPrev /= 100;
-      if (normalizedLimitUp !== undefined) normalizedLimitUp /= 100;
-      if (normalizedLimitDown !== undefined) normalizedLimitDown /= 100;
-    }
-
-    const toCcy = expectedCcy.toUpperCase();
-    if (!fromCcy || fromCcy === toCcy) {
-      prices[t] = attachLimitState(
-        {
-          ...p,
-          price: normalizedPrice,
-          change: normalizedChange,
-          previousClose: normalizedPrev,
-          limitUp: normalizedLimitUp,
-          limitDown: normalizedLimitDown,
-          currency: fromCcy || p.currency,
-        },
-        market,
-      );
-      return;
-    }
-
-    const fromRate = rateToTwd(fromCcy, rateMap);
-    const toRate = rateToTwd(toCcy, rateMap);
-    if (fromRate > 0 && toRate > 0) {
-      const factor = fromRate / toRate; // (from->TWD) / (to->TWD)
-      prices[t] = attachLimitState(
-        {
-          ...p,
-          price: normalizedPrice * factor,
-          change: normalizedChange * factor,
-          previousClose: normalizedPrev !== undefined ? normalizedPrev * factor : undefined,
-          limitUp: normalizedLimitUp !== undefined ? normalizedLimitUp * factor : undefined,
-          limitDown: normalizedLimitDown !== undefined ? normalizedLimitDown * factor : undefined,
-          currency: toCcy, // 存入「市場幣別」
-        },
-        market,
-      );
-    } else {
-      // 缺匯率時保守：不轉換，讓下游至少不會 NaN
-      prices[t] = attachLimitState(p, market);
-    }
+    prices[t] = finalizePrice(p, i, rateMap);
   });
 
   return {

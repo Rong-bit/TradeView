@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { Market } from '../types';
-import { detectLimitState, twTickSize } from './priceLimitState';
+import {
+  cnAShareDailyLimitPercent,
+  detectLimitState,
+  twTickSize,
+} from './priceLimitState';
 
 describe('detectLimitState', () => {
   it('TW: uses exchange limitUp/limitDown when provided', () => {
@@ -24,13 +28,48 @@ describe('detectLimitState', () => {
     expect(detectLimitState({ market: Market.TW, price: 90, previousClose: 100 })).toBe('down');
   });
 
-  it('CN/SZ/SA: ±10%, KR: ±30%', () => {
-    expect(detectLimitState({ market: Market.CN, price: 11, previousClose: 10 })).toBe('up');
-    expect(detectLimitState({ market: Market.SZ, price: 9, previousClose: 10 })).toBe('down');
+  it('CN/SZ main board ±10%, SA ±10%, KR ±30%', () => {
+    expect(
+      detectLimitState({ market: Market.CN, ticker: '600519', price: 11, previousClose: 10 })
+    ).toBe('up');
+    expect(
+      detectLimitState({ market: Market.SZ, ticker: '000001', price: 9, previousClose: 10 })
+    ).toBe('down');
     expect(detectLimitState({ market: Market.SA, price: 11, previousClose: 10 })).toBe('up');
     expect(detectLimitState({ market: Market.KR, price: 130, previousClose: 100 })).toBe('up');
     expect(detectLimitState({ market: Market.KR, price: 70, previousClose: 100 })).toBe('down');
     expect(detectLimitState({ market: Market.KR, price: 120, previousClose: 100 })).toBeNull();
+  });
+
+  it('CN STAR / SZ ChiNext use ±20% (no false limit at +12%)', () => {
+    expect(
+      detectLimitState({ market: Market.CN, ticker: '688981', price: 112, previousClose: 100 })
+    ).toBeNull();
+    expect(
+      detectLimitState({ market: Market.CN, ticker: '688981.SS', price: 120, previousClose: 100 })
+    ).toBe('up');
+    expect(
+      detectLimitState({ market: Market.SZ, ticker: '300750', price: 112, previousClose: 100 })
+    ).toBeNull();
+    expect(
+      detectLimitState({ market: Market.SZ, ticker: '301234', price: 80, previousClose: 100 })
+    ).toBe('down');
+  });
+
+  it('CN ST ticker uses ±5%', () => {
+    expect(
+      detectLimitState({ market: Market.CN, ticker: 'ST600000', price: 105, previousClose: 100 })
+    ).toBe('up');
+    expect(
+      detectLimitState({ market: Market.SZ, ticker: '*ST000001', price: 95, previousClose: 100 })
+    ).toBe('down');
+    // 未達 5% 不標；超過 5%（實務上不會成交）仍視為觸板
+    expect(
+      detectLimitState({ market: Market.CN, ticker: 'ST600000', price: 103, previousClose: 100 })
+    ).toBeNull();
+    expect(
+      detectLimitState({ market: Market.CN, ticker: 'ST600000', price: 108, previousClose: 100 })
+    ).toBe('up');
   });
 
   it('JP/US/HK: first version does not mark limit', () => {
@@ -46,5 +85,12 @@ describe('detectLimitState', () => {
     expect(twTickSize(200)).toBe(0.5);
     expect(twTickSize(800)).toBe(1);
     expect(twTickSize(1500)).toBe(5);
+  });
+
+  it('cnAShareDailyLimitPercent classifies boards', () => {
+    expect(cnAShareDailyLimitPercent('600519')).toBe(10);
+    expect(cnAShareDailyLimitPercent('688981.SS')).toBe(20);
+    expect(cnAShareDailyLimitPercent('300750.SZ')).toBe(20);
+    expect(cnAShareDailyLimitPercent('ST600000')).toBe(5);
   });
 });
