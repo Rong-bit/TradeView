@@ -381,13 +381,7 @@ const HoldingsTable: React.FC<Props> = () => {
         </td>
 
         <td
-          className={`${NUM_CELL} font-mono font-semibold ${
-            h.limitState === 'up'
-              ? 'text-success underline decoration-2 underline-offset-2'
-              : h.limitState === 'down'
-                ? 'text-danger underline decoration-2 underline-offset-2'
-                : 'text-slate-800 dark:text-slate-100'
-          }`}
+          className={`${NUM_CELL} font-mono font-semibold`}
           title={
             h.limitState === 'up'
               ? translations.holdings.limitUp
@@ -396,7 +390,17 @@ const HoldingsTable: React.FC<Props> = () => {
                 : undefined
           }
         >
-          {formatHoldingPrice(displayCurrentPrice, currency)}
+          <span
+            className={
+              h.limitState === 'up'
+                ? 'inline-block rounded px-1.5 py-0.5 bg-emerald-600 text-white'
+                : h.limitState === 'down'
+                  ? 'inline-block rounded px-1.5 py-0.5 bg-rose-600 text-white'
+                  : 'text-slate-800 dark:text-slate-100'
+            }
+          >
+            {formatHoldingPrice(displayCurrentPrice, currency)}
+          </span>
         </td>
 
         <td className={`${CELL_PAD} whitespace-nowrap`}>
