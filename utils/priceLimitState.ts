@@ -2,7 +2,7 @@ import { Market } from '../types';
 
 export type LimitState = 'up' | 'down' | null;
 
-/** 有固定／可估算每日漲跌停的市場（第一版；CN/SZ 實際幅度看代號） */
+/** 有固定／可估算每日漲跌停的市場（第一版；CN/SZ 實際幅度看代號板塊） */
 const PERCENT_LIMIT_MARKETS: Partial<Record<Market, number>> = {
   [Market.TW]: 10,
   [Market.CN]: 10,
@@ -28,14 +28,10 @@ export function cnAShareCode(ticker: string): string {
 /**
  * 陸股（滬／深）依代號估算當日漲跌停幅度（%）。
  * - 科創 688/689、創業板 300/301 → 20%
- * - 代號或名稱含 ST / *ST → 5%（Yahoo 純數字代號時無法辨識）
- * - 其餘主板等 → 10%
+ * - 其餘（含 ST，第一版不另判）→ 10%
  */
 export function cnAShareDailyLimitPercent(ticker?: string): number {
   if (!ticker) return 10;
-  const base = String(ticker).trim().toUpperCase().split('.')[0] ?? '';
-  if (/^\*?ST/.test(base) || base.includes('*ST')) return 5;
-
   const code = cnAShareCode(ticker);
   if (code.startsWith('688') || code.startsWith('689')) return 20;
   if (code.startsWith('300') || code.startsWith('301')) return 20;
@@ -82,6 +78,7 @@ function percentLimitForMarket(market: Market, ticker?: string): number | null {
 /**
  * 判斷現價是否觸及該市場當日漲停／跌停。
  * 第一版僅對 TW／CN／SZ／KR／SA 有意義（日股規則複雜，暫不做）；其餘市場回傳 null。
+ * 陸股 ST 第一版不另判 ±5%，避免 Yahoo 英文名稱無法辨識。
  */
 export function detectLimitState(params: {
   market: string | Market;
@@ -91,7 +88,7 @@ export function detectLimitState(params: {
   limitUp?: number;
   /** 交易所公布之下限（如 TWSE `w`） */
   limitDown?: number;
-  /** 陸股用來區分 5%／10%／20% 板塊 */
+  /** 陸股用來區分 10%／20% 板塊 */
   ticker?: string;
 }): LimitState {
   const market = toMarket(params.market);

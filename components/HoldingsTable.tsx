@@ -9,6 +9,7 @@ import {
 } from '../utils/calculations';
 import { t } from '../utils/i18n';
 import { formatHoldingPrice } from '../utils/formatDisplay';
+import { resolveHoldingQuoteVisual } from '../utils/holdingQuoteDisplay';
 import { usePortfolio } from '../contexts/PortfolioContext';
 import { useUI } from '../contexts/UIContext';
 
@@ -315,9 +316,31 @@ const HoldingsTable: React.FC<Props> = () => {
       : mergedCurrency ?? marketNativeCurrency(h.market);
     const plColor = isProfit ? 'text-success' : 'text-danger';
     const roiColor = h.annualizedReturn >= 0 ? 'text-blue-600' : 'text-orange-600';
-    const dailyChangeColor = h.dailyChange !== undefined && h.dailyChange !== null
-      ? (h.dailyChange >= 0 ? 'text-success' : 'text-danger')
-      : 'text-slate-500';
+    // 與畫面上 toFixed(2) 一致，先四捨五入再決定漲跌色；漲跌停色塊優先於現價
+    const dailyChangeRounded =
+      h.dailyChange !== undefined && h.dailyChange !== null && Number.isFinite(h.dailyChange)
+        ? Number(h.dailyChange.toFixed(2))
+        : null;
+    const dailyChangeVisual = resolveHoldingQuoteVisual(h.dailyChange, null);
+    const quoteVisual = resolveHoldingQuoteVisual(h.dailyChange, h.limitState);
+    const dailyChangeColor =
+      dailyChangeRounded === null
+        ? 'text-slate-500'
+        : dailyChangeVisual.kind === 'tone' && dailyChangeVisual.tone === 'up'
+          ? 'text-success'
+          : dailyChangeVisual.kind === 'tone' && dailyChangeVisual.tone === 'down'
+            ? 'text-danger'
+            : 'text-black dark:text-slate-100';
+    const priceQuoteClass =
+      quoteVisual.kind === 'limit'
+        ? quoteVisual.state === 'up'
+          ? 'inline-block rounded px-1.5 py-0.5 bg-emerald-600 text-white'
+          : 'inline-block rounded px-1.5 py-0.5 bg-rose-600 text-white'
+        : quoteVisual.tone === 'up'
+          ? 'text-success'
+          : quoteVisual.tone === 'down'
+            ? 'text-danger'
+            : 'text-black dark:text-slate-100';
     const uniqueKey = `${h.accountId}-${h.market}-${h.ticker}`;
 
     const displayCurrentPrice = Number.isFinite(h.currentPrice)
@@ -390,15 +413,7 @@ const HoldingsTable: React.FC<Props> = () => {
                 : undefined
           }
         >
-          <span
-            className={
-              h.limitState === 'up'
-                ? 'inline-block rounded px-1.5 py-0.5 bg-emerald-600 text-white'
-                : h.limitState === 'down'
-                  ? 'inline-block rounded px-1.5 py-0.5 bg-rose-600 text-white'
-                  : 'text-slate-800 dark:text-slate-100'
-            }
-          >
+          <span className={priceQuoteClass}>
             {formatHoldingPrice(displayCurrentPrice, currency)}
           </span>
         </td>
@@ -456,9 +471,9 @@ const HoldingsTable: React.FC<Props> = () => {
         <td className={`${NUM_CELL} font-bold ${dailyChangeColor}`}>
           {h.dailyChange !== undefined && h.dailyChange !== null ? (
              <div className="flex flex-col items-end">
-               <span>{h.dailyChange > 0 ? '+' : ''}{h.dailyChange.toFixed(2)}</span>
+               <span>{dailyChangeRounded !== null && dailyChangeRounded > 0 ? '+' : ''}{(dailyChangeRounded ?? h.dailyChange).toFixed(2)}</span>
                {h.dailyChangePercent !== undefined && h.dailyChangePercent !== null && (
-                 <span className="opacity-75">({h.dailyChangePercent > 0 ? '+' : ''}{h.dailyChangePercent.toFixed(2)}%)</span>
+                 <span className="opacity-75">({Number(h.dailyChangePercent.toFixed(2)) > 0 ? '+' : ''}{h.dailyChangePercent.toFixed(2)}%)</span>
                )}
              </div>
           ) : (

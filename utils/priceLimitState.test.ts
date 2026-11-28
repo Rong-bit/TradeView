@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Market } from '../types';
-import {
-  cnAShareDailyLimitPercent,
-  detectLimitState,
-  twTickSize,
-} from './priceLimitState';
+import { cnAShareDailyLimitPercent, detectLimitState, twTickSize } from './priceLimitState';
 
 describe('detectLimitState', () => {
   it('TW: uses exchange limitUp/limitDown when provided', () => {
@@ -56,20 +52,11 @@ describe('detectLimitState', () => {
     ).toBe('down');
   });
 
-  it('CN ST ticker uses ±5%', () => {
+  it('CN ST is not specially handled (v1 uses board band only)', () => {
+    // 主板數字代號：+5% 未達 10%，不標漲停
     expect(
-      detectLimitState({ market: Market.CN, ticker: 'ST600000', price: 105, previousClose: 100 })
-    ).toBe('up');
-    expect(
-      detectLimitState({ market: Market.SZ, ticker: '*ST000001', price: 95, previousClose: 100 })
-    ).toBe('down');
-    // 未達 5% 不標；超過 5%（實務上不會成交）仍視為觸板
-    expect(
-      detectLimitState({ market: Market.CN, ticker: 'ST600000', price: 103, previousClose: 100 })
+      detectLimitState({ market: Market.CN, ticker: '600000', price: 105, previousClose: 100 })
     ).toBeNull();
-    expect(
-      detectLimitState({ market: Market.CN, ticker: 'ST600000', price: 108, previousClose: 100 })
-    ).toBe('up');
   });
 
   it('JP/US/HK: first version does not mark limit', () => {
@@ -91,6 +78,6 @@ describe('detectLimitState', () => {
     expect(cnAShareDailyLimitPercent('600519')).toBe(10);
     expect(cnAShareDailyLimitPercent('688981.SS')).toBe(20);
     expect(cnAShareDailyLimitPercent('300750.SZ')).toBe(20);
-    expect(cnAShareDailyLimitPercent('ST600000')).toBe(5);
+    expect(cnAShareDailyLimitPercent('600000')).toBe(10);
   });
 });
