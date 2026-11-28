@@ -425,6 +425,8 @@ export const zhTW: Translations = {
     dailyChange: '今日漲跌',
     avgPrice: '均價',
     noHoldings: '尚無持倉資料，請新增交易。',
+    limitUp: '漲停',
+    limitDown: '跌停',
   },
   accounts: {
     addAccount: '新增證券戶 / 銀行帳戶',

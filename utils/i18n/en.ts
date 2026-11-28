@@ -430,6 +430,8 @@ export const en: Translations = {
     dailyChange: 'Daily chg.',
     avgPrice: 'Avg',
     noHoldings: 'No holdings. Please add transactions.',
+    limitUp: 'Limit up',
+    limitDown: 'Limit down',
   },
   accounts: {
     addAccount: 'Add Brokerage / Bank Account',

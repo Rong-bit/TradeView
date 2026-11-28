@@ -21,7 +21,10 @@ export interface PortfolioDataState {
   accounts: Account[];
   cashFlows: CashFlow[];
   currentPrices: Record<string, number>;
-  priceDetails: Record<string, { change: number; changePercent: number; previousClose?: number }>;
+  priceDetails: Record<
+    string,
+    { change: number; changePercent: number; previousClose?: number; limitState?: 'up' | 'down' | null }
+  >;
   rebalanceTargets: Record<string, number>;
   rebalanceEnabledItems: string[];
   historicalData: HistoricalData;
@@ -320,7 +323,10 @@ export function usePortfolioData(userPrefix: string | undefined) {
   const updatePricesAndDetails = useCallback(
     (
       newPrices: Record<string, number>,
-      newDetails: Record<string, { change: number; changePercent: number; previousClose?: number }>
+      newDetails: Record<
+        string,
+        { change: number; changePercent: number; previousClose?: number; limitState?: 'up' | 'down' | null }
+      >
     ) => {
       setData(prev => ({
         ...prev,

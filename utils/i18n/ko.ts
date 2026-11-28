@@ -428,6 +428,8 @@ export const ko: Translations = {
     dailyChange: '일간',
     avgPrice: '평균가',
     noHoldings: '보유가 없습니다. 거래를 추가하세요.',
+    limitUp: '상한가',
+    limitDown: '하한가',
   },
   accounts: {
     addAccount: '계좌 추가',

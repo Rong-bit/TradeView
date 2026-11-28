@@ -43,7 +43,10 @@ export interface PortfolioMetricsInput {
   accounts: Account[];
   cashFlows: CashFlow[];
   currentPrices: Record<string, number>;
-  priceDetails: Record<string, { change: number; changePercent: number; previousClose?: number }>;
+  priceDetails: Record<
+    string,
+    { change: number; changePercent: number; previousClose?: number; limitState?: 'up' | 'down' | null }
+  >;
   stockSplits: StockSplitEvent[];
   historicalData: HistoricalData;
   rates: ExchangeRates;

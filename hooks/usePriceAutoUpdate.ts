@@ -18,7 +18,10 @@ interface Params {
   accounts: Account[];
   updatePricesAndDetails: (
     prices: Record<string, number>,
-    details: Record<string, { change: number; changePercent: number; previousClose?: number }>
+    details: Record<
+      string,
+      { change: number; changePercent: number; previousClose?: number; limitState?: 'up' | 'down' | null }
+    >
   ) => void;
   updateRates: (updates: Partial<ExchangeRates>) => void;
   showAlert: (message: string, title?: string, type?: 'info' | 'success' | 'error') => void;
@@ -91,7 +94,10 @@ export function usePriceAutoUpdate({
         result: Awaited<ReturnType<typeof YahooFinance.fetchCurrentPrices>>
       ) => {
         const np: Record<string, number> = {};
-        const nd: Record<string, { change: number; changePercent: number; previousClose?: number }> = {};
+        const nd: Record<
+          string,
+          { change: number; changePercent: number; previousClose?: number; limitState?: 'up' | 'down' | null }
+        > = {};
 
         jobs.forEach(job => {
           const m =
@@ -122,6 +128,8 @@ export function usePriceAutoUpdate({
               change,
               changePercent,
               ...(prevClose !== undefined && prevClose > 0 ? { previousClose: prevClose } : {}),
+              // 必須顯式寫入 null，否則 merge 會留下上一輪的漲跌停狀態
+              limitState: m.limitState === 'up' || m.limitState === 'down' ? m.limitState : null,
             };
           }
         });

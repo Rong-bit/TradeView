@@ -470,6 +470,8 @@ export interface Translations {
     dailyChange: string;
     avgPrice: string;
     noHoldings: string;
+    limitUp: string;
+    limitDown: string;
   };
   // 帳戶管理
   accounts: {

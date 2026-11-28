@@ -378,7 +378,9 @@ export const ar: Translations = {
     annualizedROI: 'عائد سنوي',
     dailyChange: 'تغير يومي',
     avgPrice: 'المتوسط',
-    noHoldings: 'لا توجد مراكز. يرجى إضافة معاملات.' 
+    noHoldings: 'لا توجد مراكز. يرجى إضافة معاملات.',
+    limitUp: 'الحد الأعلى',
+    limitDown: 'الحد الأدنى',
   },
   accounts: { 
     ...en.accounts, 

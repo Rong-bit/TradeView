@@ -361,6 +361,8 @@ export const pt: Translations = {
     dailyChange: 'Var. diária',
     avgPrice: 'Preço méd.',
     noHoldings: 'Sem posições. Adicione transações.',
+    limitUp: 'Limite alta',
+    limitDown: 'Limite baixa',
   },
   accounts: { 
     ...en.accounts, 

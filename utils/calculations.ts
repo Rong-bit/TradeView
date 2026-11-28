@@ -595,7 +595,10 @@ const TX_CHRONO_ORDER: Partial<Record<TransactionType, number>> = {
 export const calculateHoldings = (
   transactions: Transaction[], 
   currentPrices: Record<string, number>,
-  priceDetails?: Record<string, { change: number; changePercent: number; previousClose?: number }>,
+  priceDetails?: Record<
+    string,
+    { change: number; changePercent: number; previousClose?: number; limitState?: 'up' | 'down' | null }
+  >,
   /** 若有帳戶與匯率，會把現價/市值/涨跌金額依證券戶幣別換算，與 totalCost（入帳幣）一致 */
   accounts?: Account[],
   rates?: ExchangeRates,
@@ -838,7 +841,9 @@ export const calculateHoldings = (
         unrealizedPLPercent, 
         annualizedReturn,
         dailyChange,
-        dailyChangePercent
+        dailyChangePercent,
+        limitState:
+          details?.limitState === 'up' || details?.limitState === 'down' ? details.limitState : null,
       };
     });
 };

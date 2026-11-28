@@ -23,6 +23,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { buildProxiedFetchUrls } from '../utils/yahooProxyUrl';
+import { detectLimitState, type LimitState } from '../utils/priceLimitState';
 
 // ── 型別 ─────────────────────────────────────────────────────────────────────
 
@@ -34,6 +35,12 @@ export interface PriceData {
   previousClose?: number;
   /** Yahoo Finance 回傳的 quote 幣別（例如 USD / GBP / GBX） */
   currency?: string;
+  /** 交易所公布之上限（如 TWSE `u`） */
+  limitUp?: number;
+  /** 交易所公布之下限（如 TWSE `w`） */
+  limitDown?: number;
+  /** 是否觸及當日漲停／跌停（僅部分市場） */
+  limitState?: LimitState;
 }
 
 export type YahooMarket =
@@ -537,6 +544,26 @@ function getTwseSession(now: Date): 'weekend' | 'preopen' | 'continuous' | 'post
   return 'postclose';
 }
 
+function withTwLimitState(
+  data: PriceData,
+  limitUp?: number,
+  limitDown?: number,
+): PriceData {
+  const limitState = detectLimitState({
+    market: 'TW',
+    price: data.price,
+    previousClose: data.previousClose,
+    limitUp,
+    limitDown,
+  });
+  return {
+    ...data,
+    ...(limitUp !== undefined && limitUp > 0 ? { limitUp } : {}),
+    ...(limitDown !== undefined && limitDown > 0 ? { limitDown } : {}),
+    ...(limitState ? { limitState } : {}),
+  };
+}
+
 async function twseRowToPriceData(
   picked: Record<string, unknown>,
   code: string,
@@ -545,6 +572,8 @@ async function twseRowToPriceData(
   const o = parseTwseQuoteField(picked['o']);
   /** 漲跌分母用昨收 y；勿用 pz（當日參考價，常接近現價，會把漲跌算成 0 或符號反） */
   const yesterdayClose = parseTwseQuoteField(picked['y']);
+  const limitUp = parseTwseQuoteField(picked['u']);
+  const limitDown = parseTwseQuoteField(picked['w']);
   const bestAsk = parseBestQuote(picked['a']);
   const bestBid = parseBestQuote(picked['b']);
   const session = getTwseSession(new Date());
@@ -558,10 +587,18 @@ async function twseRowToPriceData(
   if (session === 'preopen') {
     if (z > 0) {
       const { change, changePercent } = twChangeFromRef(z);
-      return { price: z, change, changePercent, previousClose: yesterdayClose, currency: 'TWD' };
+      return withTwLimitState(
+        { price: z, change, changePercent, previousClose: yesterdayClose, currency: 'TWD' },
+        limitUp,
+        limitDown,
+      );
     }
     if (yesterdayClose > 0) {
-      return { price: yesterdayClose, change: 0, changePercent: 0, previousClose: yesterdayClose, currency: 'TWD' };
+      return withTwLimitState(
+        { price: yesterdayClose, change: 0, changePercent: 0, previousClose: yesterdayClose, currency: 'TWD' },
+        limitUp,
+        limitDown,
+      );
     }
     return null;
   }
@@ -609,13 +646,17 @@ async function twseRowToPriceData(
     }
   }
 
-  return {
-    price,
-    change,
-    changePercent,
-    previousClose: yesterdayClose > 0 ? yesterdayClose : undefined,
-    currency: 'TWD',
-  };
+  return withTwLimitState(
+    {
+      price,
+      change,
+      changePercent,
+      previousClose: yesterdayClose > 0 ? yesterdayClose : undefined,
+      currency: 'TWD',
+    },
+    limitUp,
+    limitDown,
+  );
 }
 
 /** 單次 TWSE 請求抓取多檔台股（比逐檔 fetch 快數倍） */
@@ -981,17 +1022,35 @@ export const fetchCurrentPrices = async (
 
   const [priceList, rateMap] = await Promise.all([batchPrices(), fetchRates(currencies)]);
 
+  const attachLimitState = (data: PriceData, market: YahooMarket | undefined): PriceData => {
+    if (!market) return data;
+    const limitState = detectLimitState({
+      market,
+      price: data.price,
+      previousClose: data.previousClose,
+      limitUp: data.limitUp,
+      limitDown: data.limitDown,
+    });
+    if (!limitState) {
+      if (!data.limitState) return data;
+      const { limitState: _drop, ...rest } = data;
+      return rest;
+    }
+    return { ...data, limitState };
+  };
+
   const prices: Record<string, PriceData> = {};
   tickers.forEach((t, i) => {
     const p = priceList[i];
     if (!p) return;
+    const market = markets?.[i];
 
     // 目標：讓 prices[t].price / change 都成為「下游報價幣別」（預設=市場幣；可覆蓋為 USD 等）。
     const expectedCcy =
       options?.quoteCurrencies?.[i]?.toUpperCase() ||
       (markets?.[i] ? marketToExpectedQuoteCurrency(markets[i]) : null);
     if (!expectedCcy) {
-      prices[t] = p;
+      prices[t] = attachLimitState(p, market);
       return;
     }
 
@@ -999,6 +1058,8 @@ export const fetchCurrentPrices = async (
     let normalizedPrice = p.price;
     let normalizedChange = p.change;
     let normalizedPrev = p.previousClose;
+    let normalizedLimitUp = p.limitUp;
+    let normalizedLimitDown = p.limitDown;
 
     // 英股有時 quote 會是 GBX（pence），程式期望 market=UK 的 quote 是 GBP
     if (fromCcy === 'GBX') {
@@ -1006,17 +1067,24 @@ export const fetchCurrentPrices = async (
       normalizedPrice /= 100;
       normalizedChange /= 100;
       if (normalizedPrev !== undefined) normalizedPrev /= 100;
+      if (normalizedLimitUp !== undefined) normalizedLimitUp /= 100;
+      if (normalizedLimitDown !== undefined) normalizedLimitDown /= 100;
     }
 
     const toCcy = expectedCcy.toUpperCase();
     if (!fromCcy || fromCcy === toCcy) {
-      prices[t] = {
-        ...p,
-        price: normalizedPrice,
-        change: normalizedChange,
-        previousClose: normalizedPrev,
-        currency: fromCcy || p.currency,
-      };
+      prices[t] = attachLimitState(
+        {
+          ...p,
+          price: normalizedPrice,
+          change: normalizedChange,
+          previousClose: normalizedPrev,
+          limitUp: normalizedLimitUp,
+          limitDown: normalizedLimitDown,
+          currency: fromCcy || p.currency,
+        },
+        market,
+      );
       return;
     }
 
@@ -1024,16 +1092,21 @@ export const fetchCurrentPrices = async (
     const toRate = rateToTwd(toCcy, rateMap);
     if (fromRate > 0 && toRate > 0) {
       const factor = fromRate / toRate; // (from->TWD) / (to->TWD)
-      prices[t] = {
-        ...p,
-        price: normalizedPrice * factor,
-        change: normalizedChange * factor,
-        previousClose: normalizedPrev !== undefined ? normalizedPrev * factor : undefined,
-        currency: toCcy, // 存入「市場幣別」
-      };
+      prices[t] = attachLimitState(
+        {
+          ...p,
+          price: normalizedPrice * factor,
+          change: normalizedChange * factor,
+          previousClose: normalizedPrev !== undefined ? normalizedPrev * factor : undefined,
+          limitUp: normalizedLimitUp !== undefined ? normalizedLimitUp * factor : undefined,
+          limitDown: normalizedLimitDown !== undefined ? normalizedLimitDown * factor : undefined,
+          currency: toCcy, // 存入「市場幣別」
+        },
+        market,
+      );
     } else {
       // 缺匯率時保守：不轉換，讓下游至少不會 NaN
-      prices[t] = p;
+      prices[t] = attachLimitState(p, market);
     }
   });
 

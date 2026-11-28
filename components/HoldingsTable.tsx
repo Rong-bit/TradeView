@@ -380,7 +380,22 @@ const HoldingsTable: React.FC<Props> = () => {
           })()}
         </td>
 
-        <td className={`${NUM_CELL} font-mono font-semibold text-slate-800 dark:text-slate-100`}>
+        <td
+          className={`${NUM_CELL} font-mono font-semibold ${
+            h.limitState === 'up'
+              ? 'text-success underline decoration-2 underline-offset-2'
+              : h.limitState === 'down'
+                ? 'text-danger underline decoration-2 underline-offset-2'
+                : 'text-slate-800 dark:text-slate-100'
+          }`}
+          title={
+            h.limitState === 'up'
+              ? translations.holdings.limitUp
+              : h.limitState === 'down'
+                ? translations.holdings.limitDown
+                : undefined
+          }
+        >
           {formatHoldingPrice(displayCurrentPrice, currency)}
         </td>
 

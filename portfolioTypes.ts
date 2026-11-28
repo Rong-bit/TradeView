@@ -192,6 +192,8 @@ export interface Holding {
   annualizedReturn: number; // CAGR %
   dailyChange?: number; // Price change amount
   dailyChangePercent?: number; // Price change %
+  /** 當日漲停／跌停（僅部分市場；綠漲紅跌 UI） */
+  limitState?: 'up' | 'down' | null;
   firstBuyDate?: string; // Helper for ROI calc
   category?: CashFlowCategory; // 股票用途類別
 }

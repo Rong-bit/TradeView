@@ -378,7 +378,9 @@ export const hi: Translations = {
     annualizedROI: 'वार्षिक',
     dailyChange: 'दैनिक बदलाव',
     avgPrice: 'औसत',
-    noHoldings: 'कोई होल्डिंग नहीं। कृपया लेनदेन जोड़ें।' 
+    noHoldings: 'कोई होल्डिंग नहीं। कृपया लेनदेन जोड़ें।',
+    limitUp: 'अप लिमिट',
+    limitDown: 'डाउन लिमिट',
   },
   accounts: { 
     ...en.accounts, 

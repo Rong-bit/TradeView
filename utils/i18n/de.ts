@@ -358,6 +358,8 @@ holdings: {
     dailyChange: 'Tagesänd.',
     avgPrice: 'Durchschn. Kurs',
     noHoldings: 'Keine Positionen. Bitte Transaktionen hinzufügen.',
+    limitUp: 'Limit up',
+    limitDown: 'Limit down',
   },
   accounts: {
     ...en.accounts,

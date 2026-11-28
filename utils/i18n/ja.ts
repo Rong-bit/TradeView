@@ -428,6 +428,8 @@ export const ja: Translations = {
     dailyChange: '日次変動',
     avgPrice: '平均単価',
     noHoldings: '保有がありません。取引を追加してください。',
+    limitUp: 'ストップ高',
+    limitDown: 'ストップ安',
   },
   accounts: {
     addAccount: '口座追加',

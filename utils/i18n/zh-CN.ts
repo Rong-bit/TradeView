@@ -427,7 +427,7 @@ zhCN.stockTimeline = {
   legendTransferOut: '汇出持股',
   legendHolding: '持有中',
 };
-zhCN.holdings = { ...zhTW.holdings, portfolioHoldings: '资产配置明细', mergedDisplay: '合并显示 (依标的)', detailedDisplay: '明细显示 (依账户)', aiUpdatePrices: 'AI 联网更新股价 & 汇率', aiSearching: 'AI 搜寻中...', market: '市场', ticker: '代号', quantity: '数量', currentPrice: '现价', weight: '比重', cost: '总成本', marketValue: '市值', profitLoss: '损益', annualizedROI: '年化', dailyChange: '今日涨跌', avgPrice: '均价', noHoldings: '尚无持仓资料，请新增交易。' };
+zhCN.holdings = { ...zhTW.holdings, portfolioHoldings: '资产配置明细', mergedDisplay: '合并显示 (依标的)', detailedDisplay: '明细显示 (依账户)', aiUpdatePrices: 'AI 联网更新股价 & 汇率', aiSearching: 'AI 搜寻中...', market: '市场', ticker: '代号', quantity: '数量', currentPrice: '现价', weight: '比重', cost: '总成本', marketValue: '市值', profitLoss: '损益', annualizedROI: '年化', dailyChange: '今日涨跌', avgPrice: '均价', noHoldings: '尚无持仓资料，请新增交易。', limitUp: '涨停', limitDown: '跌停' };
 zhCN.simulator = {
   ...zhTW.simulator,
   title: '资产配置模拟说明',
