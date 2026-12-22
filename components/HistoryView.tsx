@@ -137,6 +137,7 @@ const HistoryView: React.FC<Props> = ({
             </button>
             <button
               onClick={onAddTransaction}
+              data-tour="history-add"
               className="app-primary-btn px-4 py-2 rounded text-sm whitespace-nowrap"
             >
               {tr.history.addRecord}

@@ -1051,5 +1051,30 @@ zhCN.fundForm = {
     '外币账户：程序会用「金额 × 汇率 + 手续费」估算成本；若与银行对账单上的数额不同，请填对账单金额以覆盖换算。留空则完全依汇率计算。',
   recurringNoteBadge: '定期',
 };
+zhCN.onboarding = {
+  welcomeTitle: '欢迎使用 TradeView',
+  welcomeBody: '只要四个步骤就能开始记账：新增账户、汇入资金、新增交易，最后回到仪表板查看结果。',
+  start: '开始引导',
+  later: '稍后再说',
+  skip: '略过引导',
+  finish: '完成',
+  stepLabel: '步骤 {current} / {total}',
+  accountTitle: '新增账户',
+  accountBody: '请在下方表单填写账户名称，然后按「新增」。账户建立后会自动进入下一步。',
+  fundsTitle: '汇入资金',
+  fundsBody: '请按「记一笔」，类别维持「汇入资金」，填入金额后储存并确认。',
+  fundsFormTitle: '填写资金记录',
+  fundsFormBody: '类别请选「汇入资金」，填写金额后送出，并在确认窗按下储存。',
+  transactionTitle: '新增交易',
+  transactionBody: '请按「记一笔」，输入股票代号、价格与股数后储存并确认。',
+  transactionFormTitle: '填写交易记录',
+  transactionFormBody: '请填写代号、价格与股数，送出后在确认窗按下储存。',
+  dashboardTitle: '查看仪表板',
+  dashboardBody: '设定完成。回到仪表板即可查看绩效摘要与持仓。',
+  goToStep: '前往这个步骤',
+  replay: '重新观看新手引导',
+  startSetup: '开始设定',
+  startSetupBody: '尚未建立账户。可依序完成新增账户、汇入资金与新增交易。',
+};
 
 export { zhCN };

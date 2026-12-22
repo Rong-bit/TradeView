@@ -723,6 +723,31 @@ export interface Translations {
     confirmOverride: string;
     documentationContent: string;
   };
+  onboarding: {
+    welcomeTitle: string;
+    welcomeBody: string;
+    start: string;
+    later: string;
+    skip: string;
+    finish: string;
+    stepLabel: string;
+    accountTitle: string;
+    accountBody: string;
+    fundsTitle: string;
+    fundsBody: string;
+    fundsFormTitle: string;
+    fundsFormBody: string;
+    transactionTitle: string;
+    transactionBody: string;
+    transactionFormTitle: string;
+    transactionFormBody: string;
+    dashboardTitle: string;
+    dashboardBody: string;
+    goToStep: string;
+    replay: string;
+    startSetup: string;
+    startSetupBody: string;
+  };
   // 交易表單
   transactionForm: {
     addTransaction: string;

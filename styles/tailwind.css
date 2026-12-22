@@ -184,6 +184,19 @@ html {
   }
 }
 
+/* 新手引導開啟表單時，把彈窗往下讓出提示列，避免擋住儲存按鈕 */
+html[data-onboarding-form='1'] .fixed.inset-0.z-50,
+html[data-onboarding-form='1'] .fixed.inset-0.z-\[60\] {
+  padding-top: calc(7.25rem + env(safe-area-inset-top, 0px));
+  align-items: flex-start;
+  overflow-y: auto;
+}
+
+html[data-onboarding-form='1'] .fixed.inset-0.z-50 > div,
+html[data-onboarding-form='1'] .fixed.inset-0.z-\[60\] > div {
+  max-height: calc(100vh - 8rem - env(safe-area-inset-top, 0px));
+}
+
 @keyframes recordHighlightPulseDark {
   0%,
   100% {

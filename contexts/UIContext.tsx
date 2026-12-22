@@ -29,6 +29,11 @@ export interface UIContextValue {
 
   /** 交易／資金紀錄剛新增時短暫高亮（約 1 分鐘後自動恢復） */
   isRecordHighlighted: (id: string) => boolean;
+
+  /** 新手引導：空帳戶時顯示開始設定；說明頁可重看 */
+  showOnboardingStart: boolean;
+  startOnboarding: () => void;
+  replayOnboarding: () => void;
 }
 
 export const UIContext = createContext<UIContextValue | null>(null);
