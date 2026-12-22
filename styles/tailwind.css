@@ -184,17 +184,27 @@ html {
   }
 }
 
-/* 新手引導開啟表單時，把彈窗往下讓出提示列，避免擋住儲存按鈕 */
+/* 新手引導改為底部提示列，並替內容與表單預留空間，避免擋住畫面 */
+html[data-onboarding-active='1'] body {
+  padding-bottom: var(--tf-onboarding-bar-height, 9rem);
+}
+
 html[data-onboarding-form='1'] .fixed.inset-0.z-50,
 html[data-onboarding-form='1'] .fixed.inset-0.z-\[60\] {
-  padding-top: calc(7.25rem + env(safe-area-inset-top, 0px));
+  padding-bottom: var(--tf-onboarding-bar-height, 9rem);
   align-items: flex-start;
   overflow-y: auto;
 }
 
 html[data-onboarding-form='1'] .fixed.inset-0.z-50 > div,
 html[data-onboarding-form='1'] .fixed.inset-0.z-\[60\] > div {
-  max-height: calc(100vh - 8rem - env(safe-area-inset-top, 0px));
+  max-height: calc(100dvh - var(--tf-onboarding-bar-height, 9rem) - 0.5rem);
+  min-height: 0;
+}
+
+html[data-onboarding-form='1'] .fixed.inset-0.z-50 > div > .overflow-y-auto,
+html[data-onboarding-form='1'] .fixed.inset-0.z-\[60\] > div > .overflow-y-auto {
+  min-height: 0;
 }
 
 @keyframes recordHighlightPulseDark {

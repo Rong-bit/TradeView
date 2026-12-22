@@ -1883,6 +1883,7 @@ function Dashboard({ onUpdateHistorical }: DashboardProps) {
       )}
 
       {/* Account List Card — 版面與「資產配置明細」(HoldingsTable) 一致 */}
+      <div data-tour="dashboard-result">
       <div className="bg-white dark:bg-slate-800 rounded-xl shadow overflow-hidden border border-slate-100 dark:border-slate-700">
         <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center flex-wrap gap-2 bg-slate-50 dark:bg-slate-800">
           <h3 className="font-bold text-slate-800 dark:text-slate-100 text-lg sm:text-xl flex items-center gap-2">
@@ -2106,6 +2107,7 @@ function Dashboard({ onUpdateHistorical }: DashboardProps) {
       </div>
 
       <HoldingsTable />
+      </div>
 
       {showCostDetailModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 animate-fade-in">

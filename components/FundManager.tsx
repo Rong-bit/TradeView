@@ -1421,7 +1421,7 @@ const FundManager: React.FC<Props> = ({ minDebtSafetySpread = 2, onMinDebtSafety
                 }} className="text-slate-400 hover:text-white text-2xl leading-none">&times;</button>
              </div>
              
-             <div className="p-4 sm:p-6 overflow-y-auto flex-1">
+             <div className="p-4 sm:p-6 overflow-y-auto flex-1 min-h-0">
                 <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                     <div>
