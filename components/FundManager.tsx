@@ -76,6 +76,17 @@ const FundManager: React.FC<Props> = ({ minDebtSafetySpread = 2, onMinDebtSafety
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [pendingCashFlow, setPendingCashFlow] = useState<CashFlow | null>(null);
 
+  useEffect(() => {
+    const open = isFormOpen || showConfirmDialog;
+    window.dispatchEvent(new CustomEvent('tf-onboarding-fund-form', { detail: { open } }));
+  }, [isFormOpen, showConfirmDialog]);
+
+  useEffect(() => {
+    return () => {
+      window.dispatchEvent(new CustomEvent('tf-onboarding-fund-form', { detail: { open: false } }));
+    };
+  }, []);
+
   // Filter State
   const [filterAccount, setFilterAccount] = useState<string>('');
   const [filterType, setFilterType] = useState<string>('');
@@ -624,7 +635,7 @@ const FundManager: React.FC<Props> = ({ minDebtSafetySpread = 2, onMinDebtSafety
                <button onClick={() => {
                  setEditingCashFlow(null);
                  setIsFormOpen(true);
-               }} className="app-primary-btn px-4 py-2 rounded text-sm whitespace-nowrap">
+               }} data-tour="funds-add" className="app-primary-btn px-4 py-2 rounded text-sm whitespace-nowrap">
                   {fundsTr.addRecord}
                </button>
             </div>

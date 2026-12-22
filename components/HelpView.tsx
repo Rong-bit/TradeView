@@ -15,6 +15,7 @@ interface Props {
   onOpenSubscription?: () => void;
   onDeleteAccount?: () => void;
   onContactAdmin?: () => void;
+  onReplayOnboarding?: () => void;
 }
 
 const HelpView: React.FC<Props> = ({
@@ -24,8 +25,10 @@ const HelpView: React.FC<Props> = ({
   onOpenSubscription,
   onDeleteAccount,
   onContactAdmin,
+  onReplayOnboarding,
 }) => {
-  const { language, showAlert } = useUI();
+  const { language, showAlert, replayOnboarding } = useUI();
+  const replayTour = onReplayOnboarding ?? replayOnboarding;
   const translations = t(language);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const documentationRef = useRef<HTMLDivElement>(null);
@@ -210,6 +213,22 @@ const HelpView: React.FC<Props> = ({
             <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
           </svg>
           {translations.help.contactEmail}
+        </button>
+      </div>
+
+      <div className="app-section-card p-6 border-l-4 border-indigo-400">
+        <h3 className="text-xl font-bold text-slate-800 dark:text-slate-100 mb-2">
+          {translations.onboarding.replay}
+        </h3>
+        <p className="text-sm text-slate-600 dark:text-slate-300 mb-4">
+          {translations.onboarding.welcomeBody}
+        </p>
+        <button
+          type="button"
+          onClick={replayTour}
+          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700"
+        >
+          {translations.onboarding.replay}
         </button>
       </div>
 

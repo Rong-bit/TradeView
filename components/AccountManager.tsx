@@ -311,7 +311,7 @@ const AccountManager: React.FC<Props> = () => {
 
   return (
     <div className="space-y-6">
-      <div className="app-section-card p-6">
+      <div className="app-section-card p-6" data-tour="account-form">
         <h3 className="font-bold text-lg mb-4">{translations.accounts.addAccount}</h3>
         <form onSubmit={handleSubmit} className="flex flex-wrap gap-4 items-end">
           <div className="flex-1 min-w-[200px]">

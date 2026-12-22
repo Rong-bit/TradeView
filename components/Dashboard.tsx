@@ -39,7 +39,7 @@ function Dashboard({ onUpdateHistorical }: DashboardProps) {
     updatePrice: onUpdatePrice, handleAutoUpdatePrices: onAutoUpdate,
     refreshIntervalMs, historicalData, stockSplits } = usePortfolio();
   const { baseCurrency, rates } = useMarket();
-  const { language, isGuest } = useUI();
+  const { language, isGuest, showOnboardingStart, startOnboarding } = useUI();
   const accounts = computedAccounts;
   const visibleAccountPerformance = useMemo(
     () =>
@@ -730,6 +730,23 @@ function Dashboard({ onUpdateHistorical }: DashboardProps) {
 
   return (
     <div className="space-y-6">
+      {showOnboardingStart && (
+        <div className="app-section-card p-4 sm:p-5">
+          <h3 className="text-base font-bold text-slate-800 dark:text-slate-100">
+            {translations.onboarding.startSetup}
+          </h3>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+            {translations.onboarding.startSetupBody}
+          </p>
+          <button
+            type="button"
+            onClick={startOnboarding}
+            className="mt-3 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700"
+          >
+            {translations.onboarding.start}
+          </button>
+        </div>
+      )}
       {/* ① Summary Cards — enhanced with trend arrows + sparkline */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
 

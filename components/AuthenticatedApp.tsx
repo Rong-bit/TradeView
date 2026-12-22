@@ -44,6 +44,8 @@ import FontScaleToggle from './FontScaleToggle';
 import AlertDialog from './AlertDialog';
 import AppConfirmModals from './AppConfirmModals';
 import SubscriptionModal from './SubscriptionModal';
+import OnboardingTour from './OnboardingTour';
+import { useOnboarding } from '../hooks/useOnboarding';
 
 const REFRESH_INTERVAL_MS = 3 * 60 * 1000;
 
@@ -71,6 +73,8 @@ const AuthenticatedApp: React.FC<Props> = ({ session }) => {
   const [view, setView] = useState<View>('dashboard');
   const [baseCurrency, setBaseCurrency] = useState<BaseCurrency>('TWD');
   const [debtBannerDismissed, setDebtBannerDismissed] = useState(false);
+  const [portfolioReady, setPortfolioReady] = useState(false);
+  const [fundFormOpen, setFundFormOpen] = useState(false);
 
   const {
     isSubscriptionModalOpen,
@@ -318,6 +322,7 @@ const AuthenticatedApp: React.FC<Props> = ({ session }) => {
   const { minDebtSafetySpread, handleMinDebtSafetySpreadChange } = useMinDebtSafetySpread(userPrefix);
 
   useEffect(() => {
+    setPortfolioReady(false);
     if (!currentUser) return;
     const getKey = (key: string) => `tf_${currentUser}_${key}`;
     loadData(getKey);
@@ -335,7 +340,26 @@ const AuthenticatedApp: React.FC<Props> = ({ session }) => {
       else if (lang.startsWith('de')) setBaseCurrency('EUR');
       else setBaseCurrency('TWD');
     }
+    setPortfolioReady(true);
   }, [currentUser, loadData, loadRates]);
+
+  useEffect(() => {
+    const onFundForm = (event: Event) => {
+      const detail = (event as CustomEvent<{ open?: boolean }>).detail;
+      setFundFormOpen(Boolean(detail?.open));
+    };
+    window.addEventListener('tf-onboarding-fund-form', onFundForm);
+    return () => window.removeEventListener('tf-onboarding-fund-form', onFundForm);
+  }, []);
+
+  const onboarding = useOnboarding({
+    userPrefix,
+    dataReady: portfolioReady,
+    accountCount: accounts.length,
+    cashFlowCount: cashFlows.length,
+    transactionCount: transactions.length,
+    setView,
+  });
 
   const metrics = usePortfolioMetrics({
     transactions,
@@ -576,6 +600,9 @@ const AuthenticatedApp: React.FC<Props> = ({ session }) => {
     showAlert,
     closeAlert,
     isRecordHighlighted: isHighlighted,
+    showOnboardingStart: onboarding.showStartSetup,
+    startOnboarding: onboarding.startTour,
+    replayOnboarding: onboarding.replayTour,
   };
 
   const pageTitle =
@@ -756,7 +783,10 @@ const AuthenticatedApp: React.FC<Props> = ({ session }) => {
 
             <main className={`flex-1 mx-auto w-full md:p-8 ${mainPadding}`}>
               <div className={`mb-6 ${view === 'dashboard' ? 'max-sm:px-3 max-sm:pr-2' : ''}`}>
-                <h2 className="text-lg sm:text-xl md:text-2xl font-bold text-slate-800 border-l-4 border-indigo-500 pl-2 sm:pl-3 flex justify-between items-center">
+                <h2
+                  data-tour={view === 'dashboard' ? 'dashboard-heading' : undefined}
+                  className="text-lg sm:text-xl md:text-2xl font-bold text-slate-800 border-l-4 border-indigo-500 pl-2 sm:pl-3 flex justify-between items-center"
+                >
                   <span className="break-words">{pageTitle}</span>
                   {showApplyMemberButton && (
                     <button
@@ -830,6 +860,7 @@ const AuthenticatedApp: React.FC<Props> = ({ session }) => {
                     onOpenSubscription={Capacitor.getPlatform() === 'ios' ? openSubscriptionModal : undefined}
                     onDeleteAccount={handleDeleteAccount}
                     onContactAdmin={handleContactAdmin}
+                    onReplayOnboarding={onboarding.replayTour}
                   />
                 )}
               </div>
@@ -1044,6 +1075,16 @@ const AuthenticatedApp: React.FC<Props> = ({ session }) => {
                 onSubscriptionUpdated={handleSubscriptionUpdated}
               />
             )}
+
+            <OnboardingTour
+              active={onboarding.active}
+              step={onboarding.step}
+              formOpen={isFormOpen || fundFormOpen}
+              onStart={onboarding.beginSteps}
+              onSkip={onboarding.skipTour}
+              onFinish={onboarding.completeTour}
+              onGoToStep={onboarding.goToCurrentStep}
+            />
           </div>
         </UIContext.Provider>
       </MarketContext.Provider>
