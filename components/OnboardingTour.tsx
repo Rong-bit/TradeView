@@ -141,6 +141,7 @@ const OnboardingTour: React.FC<Props> = ({
   const [viewportBox, setViewportBox] = useState(readVisualViewport);
   const [shortScreen, setShortScreen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuMount, setMenuMount] = useState<HTMLElement | null>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const keyboardOffset = viewportBox.bottomGap;
 
@@ -260,6 +261,29 @@ const OnboardingTour: React.FC<Props> = ({
     return () => observer.disconnect();
   }, [active]);
 
+  useLayoutEffect(() => {
+    if (!active || !menuOpen) {
+      setMenuMount(null);
+      return;
+    }
+    const slot = document.querySelector('[data-onboarding-menu-guide-slot="true"]');
+    if (!(slot instanceof HTMLElement)) {
+      setMenuMount(null);
+      return;
+    }
+    const existing = slot.querySelector('[data-onboarding-menu-hint="true"]');
+    const mount = existing instanceof HTMLElement ? existing : document.createElement('div');
+    if (!(existing instanceof HTMLElement)) {
+      mount.setAttribute('data-onboarding-menu-hint', 'true');
+      slot.appendChild(mount);
+    }
+    setMenuMount(mount);
+    return () => {
+      mount.remove();
+      setMenuMount(null);
+    };
+  }, [active, menuOpen]);
+
   useEffect(() => {
     if (!active || !needsMenuGuide(step, view) || !menuOpen) return;
     const reveal = () => revealMenuTarget(menuTourTargetForStep(step));
@@ -357,93 +381,136 @@ const OnboardingTour: React.FC<Props> = ({
         }
       : null;
 
-  return createPortal(
-    <div
-      className="pointer-events-none fixed inset-0 z-[10040]"
-      style={{ pointerEvents: 'none', zIndex: menuLesson && menuOpen ? 1000000 : 10040 }}
-      data-onboarding-tour="true"
-    >
-      {hole && (
-        <div
-          className="pointer-events-none absolute rounded-xl"
-          style={{
-            top: hole.top,
-            left: hole.left,
-            width: hole.width,
-            height: hole.height,
-            boxShadow: '0 0 0 2px #818cf8',
-          }}
-        />
-      )}
-
-      <div
-        ref={barRef}
-        className="pointer-events-auto absolute left-0 right-0 px-2 pt-1 sm:px-3 sm:pt-2"
-        style={{
-          pointerEvents: 'auto',
-          bottom: viewportBox.bottomGap,
-          paddingBottom: keyboardOffset > 0 ? 8 : 'max(8px, env(safe-area-inset-bottom, 0px))',
-        }}
-        role="dialog"
-        aria-modal="false"
-        aria-labelledby="onboarding-title"
-      >
-        <div className="mx-auto w-full max-w-3xl rounded-xl border border-indigo-200 bg-white px-3 py-2 shadow-lg dark:border-slate-600 dark:bg-slate-800">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-            <div className="min-w-0">
-              {step !== 'welcome' && (
-                <p className="text-xs font-semibold tracking-wide text-indigo-600 dark:text-indigo-300">
-                  {copy.stepLabel.replace('{current}', String(stepIndex)).replace('{total}', '4')}
-                </p>
-              )}
-              <h2 id="onboarding-title" className="text-sm font-bold text-slate-800 dark:text-slate-100 sm:text-base">
-                {title}
-              </h2>
-              {!(formOpen && shortScreen) && (
-                <p className="mt-1 text-xs leading-snug text-slate-600 dark:text-slate-300 sm:text-sm sm:leading-relaxed">{body}</p>
-              )}
-              {!onExpectedView && (
-                <button
-                  type="button"
-                  onClick={onGoToStep}
-                  className="mt-2 text-sm font-semibold text-indigo-600 hover:underline dark:text-indigo-300"
-                >
-                  {copy.goToStep}
-                </button>
-              )}
-            </div>
-            <div className="flex shrink-0 flex-wrap justify-end gap-2">
-              <button
-                type="button"
-                onClick={onSkip}
-                className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700 min-h-11"
-              >
-                {step === 'welcome' ? copy.later : copy.skip}
-              </button>
-              {step === 'welcome' && (
-                <button
-                  type="button"
-                  onClick={onStart}
-                  className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700 min-h-11"
-                >
-                  {copy.start}
-                </button>
-              )}
-              {step === 'dashboard' && view === 'dashboard' && (
-                <button
-                  type="button"
-                  onClick={onFinish}
-                  className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700 min-h-11"
-                >
-                  {copy.finish}
-                </button>
-              )}
-            </div>
-          </div>
+  const card = (
+    <div className="mx-auto w-full max-w-3xl rounded-xl border border-indigo-200 bg-white px-3 py-2 shadow-lg dark:border-slate-600 dark:bg-slate-800">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          {step !== 'welcome' && (
+            <p className="text-xs font-semibold tracking-wide text-indigo-600 dark:text-indigo-300">
+              {copy.stepLabel.replace('{current}', String(stepIndex)).replace('{total}', '4')}
+            </p>
+          )}
+          <h2 id="onboarding-title" className="text-sm font-bold text-slate-800 dark:text-slate-100 sm:text-base">
+            {title}
+          </h2>
+          {!(formOpen && shortScreen) && (
+            <p className="mt-1 text-xs leading-snug text-slate-600 dark:text-slate-300 sm:text-sm sm:leading-relaxed">{body}</p>
+          )}
+          {!onExpectedView && !menuOpen && (
+            <button
+              type="button"
+              onClick={onGoToStep}
+              className="mt-2 text-sm font-semibold text-indigo-600 hover:underline dark:text-indigo-300"
+            >
+              {copy.goToStep}
+            </button>
+          )}
+        </div>
+        <div className="flex shrink-0 flex-wrap justify-end gap-2">
+          <button
+            type="button"
+            onClick={onSkip}
+            className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700 min-h-11"
+          >
+            {step === 'welcome' ? copy.later : copy.skip}
+          </button>
+          {step === 'welcome' && (
+            <button
+              type="button"
+              onClick={onStart}
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700 min-h-11"
+            >
+              {copy.start}
+            </button>
+          )}
+          {step === 'dashboard' && view === 'dashboard' && (
+            <button
+              type="button"
+              onClick={onFinish}
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700 min-h-11"
+            >
+              {copy.finish}
+            </button>
+          )}
         </div>
       </div>
-    </div>,
-    document.body
+    </div>
+  );
+
+  return (
+    <>
+      {createPortal(
+        <div
+          className="pointer-events-none fixed inset-0 z-[10040]"
+          style={{ pointerEvents: 'none', zIndex: menuLesson && menuOpen ? 1000000 : 10040 }}
+          data-onboarding-tour="true"
+        >
+          {hole && (
+            <div
+              className="pointer-events-none absolute rounded-xl"
+              style={{
+                top: hole.top,
+                left: hole.left,
+                width: hole.width,
+                height: hole.height,
+                boxShadow: '0 0 0 2px #818cf8',
+              }}
+            />
+          )}
+
+          {!menuOpen && (
+            <div
+              ref={barRef}
+              className="pointer-events-auto absolute left-0 right-0 px-2 pt-1 sm:px-3 sm:pt-2"
+              style={{
+                pointerEvents: 'auto',
+                bottom: viewportBox.bottomGap,
+                paddingBottom: keyboardOffset > 0 ? 8 : 'max(8px, env(safe-area-inset-bottom, 0px))',
+              }}
+              role="dialog"
+              aria-modal="false"
+              aria-labelledby="onboarding-title"
+            >
+              {card}
+            </div>
+          )}
+        </div>,
+        document.body
+      )}
+      {menuOpen && menuMount
+        ? createPortal(
+            <div
+              ref={barRef}
+              className="pointer-events-auto mt-2"
+              role="dialog"
+              aria-modal="false"
+              aria-labelledby="onboarding-title"
+            >
+              <p className="text-sm font-semibold text-white">{title}</p>
+              <p className="mt-1 text-xs leading-snug text-sky-100">{body}</p>
+              <div className="mt-1 flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={onSkip}
+                  className="text-xs font-medium text-sky-200 underline"
+                >
+                  {copy.skip}
+                </button>
+                {step === 'dashboard' && view === 'dashboard' && (
+                  <button
+                    type="button"
+                    onClick={onFinish}
+                    className="text-xs font-bold text-white underline"
+                  >
+                    {copy.finish}
+                  </button>
+                )}
+              </div>
+            </div>,
+            menuMount
+          )
+        : null}
+    </>
   );
 };
 
