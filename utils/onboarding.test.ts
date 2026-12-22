@@ -3,6 +3,7 @@ import {
   parseOnboardingRecord,
   menuTourTargetForStep,
   needsMenuGuide,
+  tourTargetForStep,
   resolveOnboardingStep,
   shouldAutoStartOnboarding,
 } from './onboarding';
@@ -87,6 +88,10 @@ describe('needsMenuGuide', () => {
     expect(needsMenuGuide('dashboard', 'history')).toBe(true);
     expect(needsMenuGuide('dashboard', 'dashboard')).toBe(false);
     expect(needsMenuGuide('welcome', 'dashboard')).toBe(false);
+  });
+
+  it('points the dashboard step at the menu button', () => {
+    expect(tourTargetForStep('dashboard')).toBe('menu-toggle');
   });
 
   it('points each step at its menu item', () => {

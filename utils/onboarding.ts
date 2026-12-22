@@ -114,6 +114,6 @@ export function tourTargetForStep(step: OnboardingStep): string | null {
   if (step === 'account') return 'account-form';
   if (step === 'funds') return 'funds-add';
   if (step === 'transaction') return 'history-add';
-  if (step === 'dashboard') return 'dashboard-heading';
+  if (step === 'dashboard') return 'menu-toggle';
   return null;
 }
