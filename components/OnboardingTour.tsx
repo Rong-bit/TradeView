@@ -27,6 +27,64 @@ interface TargetRect {
 
 const PAD = 6;
 
+const FORM_ACTION_LABELS = new Set(['確認執行', '確認儲存', '儲存交易', '更新記錄', '更新交易']);
+
+function readVisualViewport() {
+  if (typeof window === 'undefined') return { offsetTop: 0, height: 0, bottomGap: 0 };
+  const viewport = window.visualViewport;
+  if (!viewport) return { offsetTop: 0, height: window.innerHeight, bottomGap: 0 };
+  return {
+    offsetTop: Math.round(viewport.offsetTop),
+    height: Math.round(viewport.height),
+    bottomGap: Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop)),
+  };
+}
+
+function formOverlays(): HTMLElement[] {
+  if (typeof document === 'undefined') return [];
+  return Array.from(document.querySelectorAll('.fixed.inset-0.z-50, .fixed.inset-0.z-\\[60\\]')).filter(
+    (node): node is HTMLElement => node instanceof HTMLElement
+  );
+}
+
+function clearFormOverlayStyles() {
+  for (const overlay of formOverlays()) {
+    overlay.style.removeProperty('top');
+    overlay.style.removeProperty('height');
+    overlay.style.removeProperty('bottom');
+    overlay.style.removeProperty('padding-bottom');
+    overlay.style.removeProperty('align-items');
+    const card = overlay.firstElementChild;
+    if (card instanceof HTMLElement) card.style.removeProperty('max-height');
+  }
+}
+
+function fitFormOverlays(offsetTop: number, visibleHeight: number, reserved: number) {
+  for (const overlay of formOverlays()) {
+    overlay.style.top = `${offsetTop}px`;
+    overlay.style.height = `${visibleHeight}px`;
+    overlay.style.bottom = 'auto';
+    overlay.style.paddingBottom = `${reserved}px`;
+    overlay.style.alignItems = 'flex-start';
+    const card = overlay.firstElementChild;
+    if (card instanceof HTMLElement) {
+      card.style.maxHeight = `${Math.max(180, visibleHeight - reserved - 8)}px`;
+    }
+  }
+}
+
+function actionButtonOverlap(barTop: number): number {
+  let overlap = 0;
+  for (const button of Array.from(document.querySelectorAll('button'))) {
+    const label = button.textContent?.trim() ?? '';
+    if (!FORM_ACTION_LABELS.has(label)) continue;
+    const rect = button.getBoundingClientRect();
+    if (rect.width < 2 || rect.height < 2) continue;
+    overlap = Math.max(overlap, rect.bottom - (barTop - 10));
+  }
+  return overlap;
+}
+
 function readTargetRect(step: OnboardingStep): TargetRect | null {
   const target = tourTargetForStep(step);
   if (!target || typeof document === 'undefined') return null;
@@ -54,9 +112,10 @@ const OnboardingTour: React.FC<Props> = ({
   const { language, view } = useUI();
   const copy = t(language).onboarding;
   const [rect, setRect] = useState<TargetRect | null>(null);
-  const [keyboardOffset, setKeyboardOffset] = useState(0);
+  const [viewportBox, setViewportBox] = useState(readVisualViewport);
   const [shortScreen, setShortScreen] = useState(false);
   const barRef = useRef<HTMLDivElement>(null);
+  const keyboardOffset = viewportBox.bottomGap;
 
   useLayoutEffect(() => {
     if (!active || step === 'welcome' || formOpen) {
@@ -92,14 +151,31 @@ const OnboardingTour: React.FC<Props> = ({
       return;
     }
     root.setAttribute('data-onboarding-active', '1');
-    if (formOpen) root.setAttribute('data-onboarding-form', '1');
-    else root.removeAttribute('data-onboarding-form');
 
     const syncHeight = () => {
+      const box = readVisualViewport();
       const height = barRef.current?.getBoundingClientRect().height ?? 0;
-      root.style.setProperty('--tf-onboarding-bar-height', `${Math.ceil(height + keyboardOffset + 12)}px`);
+      let reserved = Math.ceil(height + box.bottomGap + 12);
+      const modalOpen = formOpen || formOverlays().length > 0;
+      root.style.setProperty('--tf-vv-height', `${box.height}px`);
+      root.style.setProperty('--tf-vv-offset', `${box.offsetTop}px`);
+      root.style.setProperty('--tf-onboarding-bar-height', `${reserved}px`);
+      if (modalOpen) {
+        root.setAttribute('data-onboarding-form', '1');
+        fitFormOverlays(box.offsetTop, box.height, reserved);
+        const barTop = barRef.current?.getBoundingClientRect().top ?? box.offsetTop + box.height;
+        const overlap = actionButtonOverlap(barTop);
+        if (overlap > 1) {
+          reserved = Math.ceil(reserved + overlap);
+          root.style.setProperty('--tf-onboarding-bar-height', `${reserved}px`);
+          fitFormOverlays(box.offsetTop, box.height, reserved);
+        }
+      } else {
+        root.removeAttribute('data-onboarding-form');
+        clearFormOverlayStyles();
+      }
       if (step === 'dashboard') {
-        const barTop = window.innerHeight - height - keyboardOffset - 12;
+        const barTop = box.offsetTop + box.height - height - 12;
         const summary = document.querySelector('[data-tour="dashboard-summary"]');
         const result = document.querySelector('[data-tour="dashboard-result"]');
         if (window.innerWidth < 768 && summary instanceof HTMLElement) {
@@ -118,16 +194,28 @@ const OnboardingTour: React.FC<Props> = ({
     syncHeight();
     const later = window.setTimeout(syncHeight, 80);
     const laterAgain = window.setTimeout(syncHeight, 320);
+    const watch = window.setInterval(syncHeight, 250);
+    const observer = new MutationObserver(() => syncHeight());
+    observer.observe(document.body, { childList: true, subtree: true });
     window.addEventListener('resize', syncHeight);
+    window.visualViewport?.addEventListener('resize', syncHeight);
+    window.visualViewport?.addEventListener('scroll', syncHeight);
     return () => {
       window.clearTimeout(later);
       window.clearTimeout(laterAgain);
+      window.clearInterval(watch);
+      observer.disconnect();
       window.removeEventListener('resize', syncHeight);
+      window.visualViewport?.removeEventListener('resize', syncHeight);
+      window.visualViewport?.removeEventListener('scroll', syncHeight);
+      clearFormOverlayStyles();
       root.removeAttribute('data-onboarding-active');
       root.removeAttribute('data-onboarding-form');
       root.style.removeProperty('--tf-onboarding-bar-height');
+      root.style.removeProperty('--tf-vv-height');
+      root.style.removeProperty('--tf-vv-offset');
     };
-  }, [active, formOpen, step, language, keyboardOffset]);
+  }, [active, formOpen, step, language, keyboardOffset, viewportBox.height, viewportBox.offsetTop]);
 
   useEffect(() => {
     if (!active) return;
@@ -147,22 +235,16 @@ const OnboardingTour: React.FC<Props> = ({
   }, [active, onSkip]);
 
   useEffect(() => {
-    if (!active || typeof window === 'undefined' || !window.visualViewport) {
-      setKeyboardOffset(0);
-      return;
-    }
-    const viewport = window.visualViewport;
-    const syncKeyboard = () => {
-      const covered = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
-      setKeyboardOffset(covered > 80 ? covered : 0);
-    };
-    syncKeyboard();
-    viewport.addEventListener('resize', syncKeyboard);
-    viewport.addEventListener('scroll', syncKeyboard);
+    if (!active || typeof window === 'undefined') return;
+    const syncViewport = () => setViewportBox(readVisualViewport());
+    syncViewport();
+    window.addEventListener('resize', syncViewport);
+    window.visualViewport?.addEventListener('resize', syncViewport);
+    window.visualViewport?.addEventListener('scroll', syncViewport);
     return () => {
-      viewport.removeEventListener('resize', syncKeyboard);
-      viewport.removeEventListener('scroll', syncKeyboard);
-      setKeyboardOffset(0);
+      window.removeEventListener('resize', syncViewport);
+      window.visualViewport?.removeEventListener('resize', syncViewport);
+      window.visualViewport?.removeEventListener('scroll', syncViewport);
     };
   }, [active]);
 
@@ -237,7 +319,7 @@ const OnboardingTour: React.FC<Props> = ({
         className="pointer-events-auto absolute left-0 right-0 px-2 pt-1 sm:px-3 sm:pt-2"
         style={{
           pointerEvents: 'auto',
-          bottom: keyboardOffset,
+          bottom: viewportBox.bottomGap,
           paddingBottom: keyboardOffset > 0 ? 8 : 'max(8px, env(safe-area-inset-bottom, 0px))',
         }}
         role="dialog"

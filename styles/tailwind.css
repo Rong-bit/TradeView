@@ -198,6 +198,9 @@ html[data-onboarding-active='1'] body {
 
 html[data-onboarding-form='1'] .fixed.inset-0.z-50,
 html[data-onboarding-form='1'] .fixed.inset-0.z-\[60\] {
+  top: var(--tf-vv-offset, 0px);
+  height: var(--tf-vv-height, 100dvh);
+  bottom: auto;
   padding-bottom: var(--tf-onboarding-bar-height, 9rem);
   align-items: flex-start;
   overflow-y: auto;
@@ -205,7 +208,7 @@ html[data-onboarding-form='1'] .fixed.inset-0.z-\[60\] {
 
 html[data-onboarding-form='1'] .fixed.inset-0.z-50 > div,
 html[data-onboarding-form='1'] .fixed.inset-0.z-\[60\] > div {
-  max-height: calc(100dvh - var(--tf-onboarding-bar-height, 9rem) - 0.5rem);
+  max-height: calc(var(--tf-vv-height, 100dvh) - var(--tf-onboarding-bar-height, 9rem) - 0.5rem);
   min-height: 0;
 }
 
