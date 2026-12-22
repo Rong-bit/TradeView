@@ -845,7 +845,7 @@ A: **기준 통화가 대만 달러(TWD)** 일 때 「대시보드」의 **상�
     finish: '완료',
     stepLabel: '단계 {current} / {total}',
     accountTitle: '계좌 추가',
-    accountBody: '아래 양식에 계좌 이름을 입력한 뒤 추가를 누르세요. 저장되면 다음 단계로 이동합니다.',
+    accountBody: '위 양식에 계좌 이름을 입력한 뒤 추가를 누르세요. 저장되면 다음 단계로 이동합니다.',
     fundsTitle: '자금 입금',
     fundsBody: '「기록 추가」를 누르고 유형을 입금으로 둔 채 금액을 입력한 다음 저장하고 확인하세요.',
     fundsFormTitle: '자금 기록 입력',

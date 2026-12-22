@@ -1060,7 +1060,7 @@ zhCN.onboarding = {
   finish: '完成',
   stepLabel: '步骤 {current} / {total}',
   accountTitle: '新增账户',
-  accountBody: '请在下方表单填写账户名称，然后按「新增」。账户建立后会自动进入下一步。',
+  accountBody: '请在上方表单填写账户名称，然后按「新增」。账户建立后会自动进入下一步。',
   fundsTitle: '汇入资金',
   fundsBody: '请按「记一笔」，类别维持「汇入资金」，填入金额后储存并确认。',
   fundsFormTitle: '填写资金记录',

@@ -754,7 +754,7 @@ A: Bei **Basiswährung TWD** zeigt **Detaillierte Statistiken** den Fortschritt 
     finish: 'Fertig',
     stepLabel: 'Schritt {current} / {total}',
     accountTitle: 'Konto anlegen',
-    accountBody: 'Geben Sie unten einen Kontonamen ein und tippen Sie auf Hinzufuegen. Danach geht es automatisch weiter.',
+    accountBody: 'Geben Sie oben einen Kontonamen ein und tippen Sie auf Hinzufuegen. Danach geht es automatisch weiter.',
     fundsTitle: 'Geld einzahlen',
     fundsBody: 'Tippen Sie auf Eintrag hinzufuegen, lassen Sie die Art auf Einzahlung, geben Sie den Betrag ein und speichern Sie.',
     fundsFormTitle: 'Geldeintrag ausfuellen',
