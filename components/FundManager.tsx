@@ -1290,12 +1290,12 @@ const FundManager: React.FC<Props> = ({ minDebtSafetySpread = 2, onMinDebtSafety
       
       {/* 確認對話框 */}
       {showConfirmDialog && pendingCashFlow && (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-[60]">
-          <div className="bg-white dark:bg-slate-800 rounded-xl shadow-2xl w-full max-w-md overflow-hidden">
-            <div className="app-modal-header p-4">
+        <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-[60] overflow-y-auto">
+          <div className="bg-white dark:bg-slate-800 rounded-xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-hidden flex flex-col my-auto">
+            <div className="app-modal-header p-4 shrink-0">
               <h3 className="text-white font-bold text-lg">{ff.confirmTitle}</h3>
             </div>
-            <div className="p-6 space-y-3">
+            <div className="p-4 sm:p-6 space-y-3 overflow-y-auto flex-1 min-h-0">
               <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-700/40 rounded-lg p-3">
                 <p className="text-sm text-yellow-800 dark:text-yellow-100 font-medium">{ff.confirmMessage}</p>
               </div>
@@ -1388,7 +1388,7 @@ const FundManager: React.FC<Props> = ({ minDebtSafetySpread = 2, onMinDebtSafety
                   </div>
                 )}
               </div>
-              <div className="pt-4 flex gap-3">
+              <div className="pt-4 flex gap-3 sticky bottom-0 bg-white dark:bg-slate-800 pb-1">
                 <button
                   type="button"
                   onClick={cancelConfirm}
@@ -1421,8 +1421,8 @@ const FundManager: React.FC<Props> = ({ minDebtSafetySpread = 2, onMinDebtSafety
                 }} className="text-slate-400 hover:text-white text-2xl leading-none">&times;</button>
              </div>
              
-             <div className="p-4 sm:p-6 overflow-y-auto flex-1 min-h-0">
-                <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
+             <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
+             <div className="p-4 sm:p-6 overflow-y-auto flex-1 min-h-0 space-y-3 sm:space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                     <div>
                       <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">{ff.date}</label>
@@ -1507,7 +1507,8 @@ const FundManager: React.FC<Props> = ({ minDebtSafetySpread = 2, onMinDebtSafety
                      <input type="text" value={note} onChange={e => setNote(e.target.value)} className={`mt-1 w-full border border-slate-300 rounded p-2 ${FORM_FIELD_THEME}`}/>
                   </div>
 
-                  <div className="pt-3 sm:pt-4 flex flex-col sm:flex-row gap-2 sm:gap-3">
+             </div>
+                  <div className="px-4 sm:px-6 py-3 flex flex-row gap-2 sm:gap-3 shrink-0 border-t border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800">
                     <button 
                       type="button" 
                       onClick={() => {
@@ -1526,7 +1527,6 @@ const FundManager: React.FC<Props> = ({ minDebtSafetySpread = 2, onMinDebtSafety
                     </button>
                   </div>
                 </form>
-             </div>
           </div>
         </div>
       )}

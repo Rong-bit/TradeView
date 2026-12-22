@@ -781,7 +781,7 @@ const TransactionForm: React.FC<Props> = ({ onAdd, onUpdate, onClose, editingTra
                   </div>
                 </div>
               </div>
-              <div className="pt-4 flex gap-3">
+              <div className="pt-4 flex gap-3 sticky bottom-0 bg-white dark:bg-slate-800 pb-1">
                 <button
                   type="button"
                   onClick={cancelConfirm}
@@ -809,8 +809,9 @@ const TransactionForm: React.FC<Props> = ({ onAdd, onUpdate, onClose, editingTra
             <button onClick={onClose} className="text-slate-400 hover:text-white">&times;</button>
           </div>
         
-        <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto flex-1 min-h-0">
-          <div className="grid grid-cols-2 gap-4">
+        <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
+          <div className="p-3 sm:p-6 space-y-3 sm:space-y-4 overflow-y-auto flex-1 min-h-0">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-4">
             <div>
               <label className="block text-sm font-medium text-slate-700">{tf.date}</label>
               <input 
@@ -833,7 +834,7 @@ const TransactionForm: React.FC<Props> = ({ onAdd, onUpdate, onClose, editingTra
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-4">
              <div>
               <label className="block text-sm font-medium text-slate-700">{tf.market}</label>
               <select 
@@ -869,7 +870,7 @@ const TransactionForm: React.FC<Props> = ({ onAdd, onUpdate, onClose, editingTra
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-4">
             <div>
               <label className="block text-sm font-medium text-slate-700">{tf.category}</label>
               <select 
@@ -923,7 +924,7 @@ const TransactionForm: React.FC<Props> = ({ onAdd, onUpdate, onClose, editingTra
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-4">
              <div>
               <label className="block text-sm font-medium text-slate-700">
                 {formData.type === TransactionType.CASH_DIVIDEND ? tf.quantityFixed : tf.quantity}
@@ -978,7 +979,8 @@ const TransactionForm: React.FC<Props> = ({ onAdd, onUpdate, onClose, editingTra
             </div>
           )}
 
-          <div className="pt-4 flex gap-3">
+          </div>
+          <div className="px-4 sm:px-6 py-3 flex gap-3 shrink-0 border-t border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800">
              <button 
               type="button" onClick={onClose}
               className="flex-1 px-4 py-2 border border-slate-300 text-slate-700 rounded-md hover:bg-slate-50"

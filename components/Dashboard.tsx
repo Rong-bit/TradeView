@@ -748,7 +748,7 @@ function Dashboard({ onUpdateHistorical }: DashboardProps) {
         </div>
       )}
       {/* ① Summary Cards — enhanced with trend arrows + sparkline */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6" data-tour="dashboard-summary">
 
         {/* Net Cost Card */}
         <div className="bg-white p-4 sm:p-5 rounded-xl shadow border-l-4 border-purple-500 relative group hover:shadow-md transition-shadow">

@@ -54,6 +54,7 @@ const OnboardingTour: React.FC<Props> = ({
   const { language, view } = useUI();
   const copy = t(language).onboarding;
   const [rect, setRect] = useState<TargetRect | null>(null);
+  const [keyboardOffset, setKeyboardOffset] = useState(0);
   const barRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
@@ -95,11 +96,19 @@ const OnboardingTour: React.FC<Props> = ({
 
     const syncHeight = () => {
       const height = barRef.current?.getBoundingClientRect().height ?? 0;
-      root.style.setProperty('--tf-onboarding-bar-height', `${Math.ceil(height + 12)}px`);
+      root.style.setProperty('--tf-onboarding-bar-height', `${Math.ceil(height + keyboardOffset + 12)}px`);
       if (step === 'dashboard') {
+        const barTop = window.innerHeight - height - keyboardOffset - 12;
+        const summary = document.querySelector('[data-tour="dashboard-summary"]');
         const result = document.querySelector('[data-tour="dashboard-result"]');
-        if (result instanceof HTMLElement) {
-          const barTop = window.innerHeight - height - 12;
+        if (window.innerWidth < 768 && summary instanceof HTMLElement) {
+          const summaryRect = summary.getBoundingClientRect();
+          if (summaryRect.bottom > barTop) {
+            const delta = summaryRect.bottom - barTop + 8;
+            const maxDelta = Math.max(0, summaryRect.top - 72);
+            if (maxDelta > 0) window.scrollBy(0, Math.min(delta, maxDelta));
+          }
+        } else if (window.innerWidth >= 768 && result instanceof HTMLElement) {
           const resultBottom = result.getBoundingClientRect().bottom;
           if (resultBottom > barTop) window.scrollBy(0, resultBottom - barTop + 8);
         }
@@ -117,7 +126,7 @@ const OnboardingTour: React.FC<Props> = ({
       root.removeAttribute('data-onboarding-form');
       root.style.removeProperty('--tf-onboarding-bar-height');
     };
-  }, [active, formOpen, step, language]);
+  }, [active, formOpen, step, language, keyboardOffset]);
 
   useEffect(() => {
     if (!active) return;
@@ -127,6 +136,26 @@ const OnboardingTour: React.FC<Props> = ({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [active, onSkip]);
+
+  useEffect(() => {
+    if (!active || typeof window === 'undefined' || !window.visualViewport) {
+      setKeyboardOffset(0);
+      return;
+    }
+    const viewport = window.visualViewport;
+    const syncKeyboard = () => {
+      const covered = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+      setKeyboardOffset(covered > 80 ? covered : 0);
+    };
+    syncKeyboard();
+    viewport.addEventListener('resize', syncKeyboard);
+    viewport.addEventListener('scroll', syncKeyboard);
+    return () => {
+      viewport.removeEventListener('resize', syncKeyboard);
+      viewport.removeEventListener('scroll', syncKeyboard);
+      setKeyboardOffset(0);
+    };
+  }, [active]);
 
   if (!active || typeof document === 'undefined') return null;
 
@@ -196,16 +225,17 @@ const OnboardingTour: React.FC<Props> = ({
 
       <div
         ref={barRef}
-        className="pointer-events-auto absolute left-0 right-0 bottom-0 px-3 pt-2"
+        className="pointer-events-auto absolute left-0 right-0 px-2 pt-1 sm:px-3 sm:pt-2"
         style={{
           pointerEvents: 'auto',
-          paddingBottom: 'max(12px, env(safe-area-inset-bottom, 0px))',
+          bottom: keyboardOffset,
+          paddingBottom: keyboardOffset > 0 ? 8 : 'max(8px, env(safe-area-inset-bottom, 0px))',
         }}
         role="dialog"
         aria-modal="false"
         aria-labelledby="onboarding-title"
       >
-        <div className="mx-auto w-full max-w-3xl rounded-xl border border-indigo-200 bg-white px-3 py-2 shadow-lg dark:border-slate-600 dark:bg-slate-800 sm:px-4 sm:py-3">
+        <div className="mx-auto w-full max-w-3xl rounded-xl border border-indigo-200 bg-white px-3 py-2 shadow-lg dark:border-slate-600 dark:bg-slate-800">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
               {step !== 'welcome' && (
@@ -216,7 +246,7 @@ const OnboardingTour: React.FC<Props> = ({
               <h2 id="onboarding-title" className="text-sm font-bold text-slate-800 dark:text-slate-100 sm:text-base">
                 {title}
               </h2>
-              <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300 sm:text-sm">{body}</p>
+              <p className="mt-1 text-xs leading-snug text-slate-600 dark:text-slate-300 sm:text-sm sm:leading-relaxed">{body}</p>
               {!onExpectedView && (
                 <button
                   type="button"
@@ -231,7 +261,7 @@ const OnboardingTour: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={onSkip}
-                className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
+                className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700 min-h-11"
               >
                 {step === 'welcome' ? copy.later : copy.skip}
               </button>
@@ -239,7 +269,7 @@ const OnboardingTour: React.FC<Props> = ({
                 <button
                   type="button"
                   onClick={onStart}
-                  className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700"
+                  className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700 min-h-11"
                 >
                   {copy.start}
                 </button>
@@ -248,7 +278,7 @@ const OnboardingTour: React.FC<Props> = ({
                 <button
                   type="button"
                   onClick={onFinish}
-                  className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700"
+                  className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700 min-h-11"
                 >
                   {copy.finish}
                 </button>
