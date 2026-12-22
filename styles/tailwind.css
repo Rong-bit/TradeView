@@ -189,10 +189,6 @@ html[data-onboarding-active='1'] body {
   padding-bottom: var(--tf-onboarding-bar-height, 9rem);
 }
 
-[data-onboarding-menu-guide-slot='true']:has([data-onboarding-menu-hint='true']) > p {
-  display: none;
-}
-
 
 @media (max-width: 640px) {
   html[data-onboarding-form='1'] .fixed.inset-0.z-50 > div .overflow-y-auto,

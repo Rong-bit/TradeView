@@ -894,7 +894,7 @@ const AuthenticatedApp: React.FC<Props> = ({ session }) => {
                   }}
                 >
                   <div className="p-6 bg-white/5 border-b border-sky-400/20 flex justify-between items-center">
-                    <div className="min-w-0" data-onboarding-menu-guide-slot="true">
+                    <div>
                       <h3 className="text-white font-bold text-lg">TradeView</h3>
                       <p className="text-sky-200/80 text-sm mt-1">{currentUser}</p>
                     </div>

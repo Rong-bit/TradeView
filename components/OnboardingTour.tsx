@@ -104,11 +104,14 @@ function revealMenuTarget(target: string | null) {
   if (!(list instanceof HTMLElement)) return;
   const elRect = el.getBoundingClientRect();
   const listRect = list.getBoundingClientRect();
-  if (elRect.top >= listRect.top + 4 && elRect.bottom <= listRect.bottom - 4) return;
+  const bar = document.querySelector('[data-onboarding-tour="true"] [role="dialog"]');
+  const barTop = bar instanceof HTMLElement ? bar.getBoundingClientRect().top : listRect.bottom;
+  const visibleBottom = Math.min(listRect.bottom, barTop) - 4;
+  if (elRect.top >= listRect.top + 4 && elRect.bottom <= visibleBottom) return;
   const delta =
     elRect.top < listRect.top + 4
       ? elRect.top - listRect.top - 8
-      : elRect.bottom - listRect.bottom + 8;
+      : elRect.bottom - visibleBottom + 8;
   list.scrollTop += delta;
 }
 
@@ -141,7 +144,6 @@ const OnboardingTour: React.FC<Props> = ({
   const [viewportBox, setViewportBox] = useState(readVisualViewport);
   const [shortScreen, setShortScreen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [menuMount, setMenuMount] = useState<HTMLElement | null>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const keyboardOffset = viewportBox.bottomGap;
 
@@ -261,29 +263,6 @@ const OnboardingTour: React.FC<Props> = ({
     return () => observer.disconnect();
   }, [active]);
 
-  useLayoutEffect(() => {
-    if (!active || !menuOpen) {
-      setMenuMount(null);
-      return;
-    }
-    const slot = document.querySelector('[data-onboarding-menu-guide-slot="true"]');
-    if (!(slot instanceof HTMLElement)) {
-      setMenuMount(null);
-      return;
-    }
-    const existing = slot.querySelector('[data-onboarding-menu-hint="true"]');
-    const mount = existing instanceof HTMLElement ? existing : document.createElement('div');
-    if (!(existing instanceof HTMLElement)) {
-      mount.setAttribute('data-onboarding-menu-hint', 'true');
-      slot.appendChild(mount);
-    }
-    setMenuMount(mount);
-    return () => {
-      mount.remove();
-      setMenuMount(null);
-    };
-  }, [active, menuOpen]);
-
   useEffect(() => {
     if (!active || !needsMenuGuide(step, view) || !menuOpen) return;
     const reveal = () => revealMenuTarget(menuTourTargetForStep(step));
@@ -396,7 +375,7 @@ const OnboardingTour: React.FC<Props> = ({
           {!(formOpen && shortScreen) && (
             <p className="mt-1 text-xs leading-snug text-slate-600 dark:text-slate-300 sm:text-sm sm:leading-relaxed">{body}</p>
           )}
-          {!onExpectedView && !menuOpen && (
+          {!onExpectedView && (
             <button
               type="button"
               onClick={onGoToStep}
@@ -437,80 +416,41 @@ const OnboardingTour: React.FC<Props> = ({
     </div>
   );
 
-  return (
-    <>
-      {createPortal(
+  return createPortal(
+    <div
+      className="pointer-events-none fixed inset-0 z-[10040]"
+      style={{ pointerEvents: 'none', zIndex: menuOpen ? 1000000 : 10040 }}
+      data-onboarding-tour="true"
+    >
+      {hole && (
         <div
-          className="pointer-events-none fixed inset-0 z-[10040]"
-          style={{ pointerEvents: 'none', zIndex: menuLesson && menuOpen ? 1000000 : 10040 }}
-          data-onboarding-tour="true"
-        >
-          {hole && (
-            <div
-              className="pointer-events-none absolute rounded-xl"
-              style={{
-                top: hole.top,
-                left: hole.left,
-                width: hole.width,
-                height: hole.height,
-                boxShadow: '0 0 0 2px #818cf8',
-              }}
-            />
-          )}
-
-          {!menuOpen && (
-            <div
-              ref={barRef}
-              className="pointer-events-auto absolute left-0 right-0 px-2 pt-1 sm:px-3 sm:pt-2"
-              style={{
-                pointerEvents: 'auto',
-                bottom: viewportBox.bottomGap,
-                paddingBottom: keyboardOffset > 0 ? 8 : 'max(8px, env(safe-area-inset-bottom, 0px))',
-              }}
-              role="dialog"
-              aria-modal="false"
-              aria-labelledby="onboarding-title"
-            >
-              {card}
-            </div>
-          )}
-        </div>,
-        document.body
+          className="pointer-events-none absolute rounded-xl"
+          style={{
+            top: hole.top,
+            left: hole.left,
+            width: hole.width,
+            height: hole.height,
+            boxShadow: '0 0 0 2px #818cf8',
+          }}
+        />
       )}
-      {menuOpen && menuMount
-        ? createPortal(
-            <div
-              ref={barRef}
-              className="pointer-events-auto mt-2"
-              role="dialog"
-              aria-modal="false"
-              aria-labelledby="onboarding-title"
-            >
-              <p className="text-sm font-semibold text-white">{title}</p>
-              <p className="mt-1 text-xs leading-snug text-sky-100">{body}</p>
-              <div className="mt-1 flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  onClick={onSkip}
-                  className="text-xs font-medium text-sky-200 underline"
-                >
-                  {copy.skip}
-                </button>
-                {step === 'dashboard' && view === 'dashboard' && (
-                  <button
-                    type="button"
-                    onClick={onFinish}
-                    className="text-xs font-bold text-white underline"
-                  >
-                    {copy.finish}
-                  </button>
-                )}
-              </div>
-            </div>,
-            menuMount
-          )
-        : null}
-    </>
+
+      <div
+        ref={barRef}
+        className="pointer-events-auto absolute left-0 right-0 px-2 pt-1 sm:px-3 sm:pt-2"
+        style={{
+          pointerEvents: 'auto',
+          bottom: viewportBox.bottomGap,
+          paddingBottom: keyboardOffset > 0 ? 8 : 'max(8px, env(safe-area-inset-bottom, 0px))',
+        }}
+        role="dialog"
+        aria-modal="false"
+        aria-labelledby="onboarding-title"
+      >
+        {card}
+      </div>
+    </div>,
+    document.body
   );
 };
 
