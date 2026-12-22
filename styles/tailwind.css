@@ -189,6 +189,11 @@ html[data-onboarding-active='1'] body {
   padding-bottom: var(--tf-onboarding-bar-height, 9rem);
 }
 
+html[data-onboarding-active='1'] [data-onboarding-menu-panel='true'] {
+  padding-bottom: var(--tf-onboarding-bar-height, 9rem);
+  box-sizing: border-box;
+}
+
 @media (max-width: 640px) {
   html[data-onboarding-form='1'] .fixed.inset-0.z-50 > div .overflow-y-auto,
   html[data-onboarding-form='1'] .fixed.inset-0.z-\[60\] > div .overflow-y-auto {

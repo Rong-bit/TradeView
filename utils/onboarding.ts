@@ -97,6 +97,16 @@ export function viewForOnboardingStep(step: OnboardingStep): 'dashboard' | 'acco
   return 'dashboard';
 }
 
+/** 帳戶步驟要先讓使用者自己從選單進入，不自動跳頁。之後的步驟仍帶到對應頁。 */
+export function shouldAutoOpenOnboardingView(step: OnboardingStep): boolean {
+  return step === 'funds' || step === 'transaction' || step === 'dashboard';
+}
+
+/** 帳戶步驟且尚未在證券戶頁時，先引導打開選單。 */
+export function needsAccountsMenuGuide(step: OnboardingStep, view: string): boolean {
+  return step === 'account' && view !== 'accounts';
+}
+
 export function tourTargetForStep(step: OnboardingStep): string | null {
   if (step === 'account') return 'account-form';
   if (step === 'funds') return 'funds-add';

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { t } from '../utils/i18n';
 import { useUI } from '../contexts/UIContext';
 import {
+  needsAccountsMenuGuide,
   tourTargetForStep,
   viewForOnboardingStep,
   type OnboardingStep,
@@ -85,8 +86,32 @@ function actionButtonOverlap(barTop: number): number {
   return overlap;
 }
 
-function readTargetRect(step: OnboardingStep): TargetRect | null {
-  const target = tourTargetForStep(step);
+function menuIsOpen(): boolean {
+  return typeof document !== 'undefined' && document.querySelector('[data-mobile-menu="true"]') instanceof HTMLElement;
+}
+
+function tourTargetForGuide(step: OnboardingStep, view: string, menuOpen: boolean): string | null {
+  if (needsAccountsMenuGuide(step, view)) return menuOpen ? 'menu-accounts' : 'menu-toggle';
+  return tourTargetForStep(step);
+}
+
+function revealMenuAccountsTarget() {
+  if (typeof document === 'undefined') return;
+  const el = document.querySelector('[data-tour="menu-accounts"]');
+  if (!(el instanceof HTMLElement)) return;
+  const list = el.parentElement;
+  if (!(list instanceof HTMLElement)) return;
+  const elRect = el.getBoundingClientRect();
+  const listRect = list.getBoundingClientRect();
+  if (elRect.top >= listRect.top + 4 && elRect.bottom <= listRect.bottom - 4) return;
+  const delta =
+    elRect.top < listRect.top + 4
+      ? elRect.top - listRect.top - 8
+      : elRect.bottom - listRect.bottom + 8;
+  list.scrollTop += delta;
+}
+
+function readTargetRect(target: string | null): TargetRect | null {
   if (!target || typeof document === 'undefined') return null;
   const el = document.querySelector(`[data-tour="${target}"]`);
   if (!(el instanceof HTMLElement)) return null;
@@ -114,6 +139,7 @@ const OnboardingTour: React.FC<Props> = ({
   const [rect, setRect] = useState<TargetRect | null>(null);
   const [viewportBox, setViewportBox] = useState(readVisualViewport);
   const [shortScreen, setShortScreen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const barRef = useRef<HTMLDivElement>(null);
   const keyboardOffset = viewportBox.bottomGap;
 
@@ -122,9 +148,13 @@ const OnboardingTour: React.FC<Props> = ({
       setRect(null);
       return;
     }
-    const update = () => setRect(readTargetRect(step));
+    const update = () => {
+      const open = menuIsOpen();
+      setMenuOpen(open);
+      setRect(readTargetRect(tourTargetForGuide(step, view, open)));
+    };
     update();
-    const el = document.querySelector(`[data-tour="${tourTargetForStep(step)}"]`);
+    const el = document.querySelector(`[data-tour="${tourTargetForGuide(step, view, menuIsOpen())}"]`);
     if (el instanceof HTMLElement) {
       const rectNow = el.getBoundingClientRect();
       const reservedBottom = 180;
@@ -218,6 +248,30 @@ const OnboardingTour: React.FC<Props> = ({
   }, [active, formOpen, step, language, keyboardOffset, viewportBox.height, viewportBox.offsetTop]);
 
   useEffect(() => {
+    if (!active) {
+      setMenuOpen(false);
+      return;
+    }
+    const syncMenu = () => setMenuOpen(menuIsOpen());
+    syncMenu();
+    const observer = new MutationObserver(syncMenu);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [active]);
+
+  useEffect(() => {
+    if (!active || step !== 'account' || view === 'accounts' || !menuOpen) return;
+    const reveal = () => revealMenuAccountsTarget();
+    reveal();
+    const soon = window.setTimeout(reveal, 80);
+    const settled = window.setTimeout(reveal, 320);
+    return () => {
+      window.clearTimeout(soon);
+      window.clearTimeout(settled);
+    };
+  }, [active, step, view, menuOpen]);
+
+  useEffect(() => {
     if (!active) return;
     const syncShortScreen = () => setShortScreen(window.innerHeight < 760 && window.innerWidth < 768);
     syncShortScreen();
@@ -251,9 +305,12 @@ const OnboardingTour: React.FC<Props> = ({
   if (!active || typeof document === 'undefined') return null;
 
   const expectedView = viewForOnboardingStep(step);
-  const onExpectedView = step === 'welcome' || view === expectedView;
+  const menuLesson = needsAccountsMenuGuide(step, view);
+  const onExpectedView = step === 'welcome' || menuLesson || view === expectedView;
   const stepIndex =
     step === 'account' ? 1 : step === 'funds' ? 2 : step === 'transaction' ? 3 : step === 'dashboard' ? 4 : 0;
+  const accountsPage = t(language).nav.accounts;
+  const menuBody = (menuOpen ? copy.accountMenuPickBody : copy.accountMenuBody).replace('{page}', accountsPage);
 
   const title =
     step === 'welcome'
@@ -274,7 +331,9 @@ const OnboardingTour: React.FC<Props> = ({
     step === 'welcome'
       ? copy.welcomeBody
       : step === 'account'
-        ? copy.accountBody
+        ? menuLesson
+          ? menuBody
+          : copy.accountBody
         : step === 'funds'
           ? formOpen
             ? copy.fundsFormBody
@@ -298,7 +357,7 @@ const OnboardingTour: React.FC<Props> = ({
   return createPortal(
     <div
       className="pointer-events-none fixed inset-0 z-[10040]"
-      style={{ pointerEvents: 'none', zIndex: 10040 }}
+      style={{ pointerEvents: 'none', zIndex: menuLesson && menuOpen ? 1000000 : 10040 }}
       data-onboarding-tour="true"
     >
       {hole && (
