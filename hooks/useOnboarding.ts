@@ -3,7 +3,6 @@ import type { View } from '../contexts/UIContext';
 import {
   readOnboardingRecord,
   resolveOnboardingStep,
-  shouldAutoOpenOnboardingView,
   shouldAutoStartOnboarding,
   viewForOnboardingStep,
   writeOnboardingRecord,
@@ -77,9 +76,8 @@ export function useOnboarding({
     const nextStep = resolveOnboardingStep(counts, record.step);
     if (nextStep !== record.step) {
       persist({ status: 'active', step: nextStep });
-      if (shouldAutoOpenOnboardingView(nextStep)) setView(viewForOnboardingStep(nextStep));
     }
-  }, [active, record, counts, persist, setView]);
+  }, [active, record, counts, persist]);
 
   const startTour = useCallback(
     (fromReplay = false) => {
@@ -88,7 +86,6 @@ export function useOnboarding({
         : resolveOnboardingStep(counts, 'account');
       persist({ status: 'active', step: fromReplay ? 'welcome' : startStep });
       if (fromReplay) setView('dashboard');
-      else if (shouldAutoOpenOnboardingView(startStep)) setView(viewForOnboardingStep(startStep));
     },
     [counts, persist, setView]
   );
@@ -96,8 +93,7 @@ export function useOnboarding({
   const beginSteps = useCallback(() => {
     const nextStep = resolveOnboardingStep(counts, 'account');
     persist({ status: 'active', step: nextStep });
-    if (shouldAutoOpenOnboardingView(nextStep)) setView(viewForOnboardingStep(nextStep));
-  }, [counts, persist, setView]);
+  }, [counts, persist]);
 
   const skipTour = useCallback(() => {
     persist({ status: 'skipped', step });

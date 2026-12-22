@@ -950,7 +950,7 @@ const AuthenticatedApp: React.FC<Props> = ({ session }) => {
                       <button
                         key={v}
                         type="button"
-                        data-tour={v === 'accounts' ? 'menu-accounts' : undefined}
+                        data-tour={`menu-${v}`}
                         onClick={() => {
                           if (v === 'history' || v === 'funds') {
                             scrollToTopAfterMenuCloseRef.current = true;

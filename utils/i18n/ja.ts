@@ -847,7 +847,7 @@ A: **基準通貨が台湾ドル (TWD)** のとき、「ダッシュボード」
     accountTitle: '口座を追加',
     accountMenuBody: '左上のメニューを開き、「{page}」を押してください。',
     accountMenuPickBody: 'メニューが開きました。「{page}」を押してください。',
-    accountBody: '上のフォームに口座名を入力し、「追加」を押してください。保存されると次へ進みます。',
+    accountBody: '上のフォームに口座名を入力し、「追加」を押してください。',
     fundsTitle: '資金を入金',
     fundsBody: '「記録を追加」を押し、種類を「入金」のまま金額を入力して保存・確認してください。',
     fundsFormTitle: '資金記録を入力',

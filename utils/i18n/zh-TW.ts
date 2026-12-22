@@ -844,7 +844,7 @@ A: 當**基準幣為台幣 (TWD)** 時，「儀表板」的 **詳細統計** 區
     accountTitle: '新增帳戶',
     accountMenuBody: '請按左上角選單，再點「{page}」。',
     accountMenuPickBody: '選單已打開，請點「{page}」。',
-    accountBody: '請在上方表單填寫帳戶名稱，然後按「新增」。帳戶建立後會自動進入下一步。',
+    accountBody: '請在上方表單填寫帳戶名稱，然後按「新增」。',
     fundsTitle: '匯入資金',
     fundsBody: '請按「記一筆」，類別維持「匯入資金」，填入金額後儲存並確認。',
     fundsFormTitle: '填寫資金紀錄',

@@ -1062,7 +1062,7 @@ zhCN.onboarding = {
   accountTitle: '新增账户',
   accountMenuBody: '请按左上角菜单，再点「{page}」。',
   accountMenuPickBody: '菜单已打开，请点「{page}」。',
-  accountBody: '请在上方表单填写账户名称，然后按「新增」。账户建立后会自动进入下一步。',
+  accountBody: '请在上方表单填写账户名称，然后按「新增」。',
   fundsTitle: '汇入资金',
   fundsBody: '请按「记一笔」，类别维持「汇入资金」，填入金额后储存并确认。',
   fundsFormTitle: '填写资金记录',

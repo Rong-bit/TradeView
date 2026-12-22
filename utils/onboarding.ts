@@ -97,14 +97,17 @@ export function viewForOnboardingStep(step: OnboardingStep): 'dashboard' | 'acco
   return 'dashboard';
 }
 
-/** 帳戶步驟要先讓使用者自己從選單進入，不自動跳頁。之後的步驟仍帶到對應頁。 */
-export function shouldAutoOpenOnboardingView(step: OnboardingStep): boolean {
-  return step === 'funds' || step === 'transaction' || step === 'dashboard';
+/** 尚未在這一步的頁面時，先引導打開選單。 */
+export function needsMenuGuide(step: OnboardingStep, view: string): boolean {
+  return step !== 'welcome' && view !== viewForOnboardingStep(step);
 }
 
-/** 帳戶步驟且尚未在證券戶頁時，先引導打開選單。 */
-export function needsAccountsMenuGuide(step: OnboardingStep, view: string): boolean {
-  return step === 'account' && view !== 'accounts';
+export function menuTourTargetForStep(step: OnboardingStep): string | null {
+  if (step === 'account') return 'menu-accounts';
+  if (step === 'funds') return 'menu-funds';
+  if (step === 'transaction') return 'menu-history';
+  if (step === 'dashboard') return 'menu-dashboard';
+  return null;
 }
 
 export function tourTargetForStep(step: OnboardingStep): string | null {

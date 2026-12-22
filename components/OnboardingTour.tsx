@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom';
 import { t } from '../utils/i18n';
 import { useUI } from '../contexts/UIContext';
 import {
-  needsAccountsMenuGuide,
+  menuTourTargetForStep,
+  needsMenuGuide,
   tourTargetForStep,
   viewForOnboardingStep,
   type OnboardingStep,
@@ -91,13 +92,13 @@ function menuIsOpen(): boolean {
 }
 
 function tourTargetForGuide(step: OnboardingStep, view: string, menuOpen: boolean): string | null {
-  if (needsAccountsMenuGuide(step, view)) return menuOpen ? 'menu-accounts' : 'menu-toggle';
+  if (needsMenuGuide(step, view)) return menuOpen ? menuTourTargetForStep(step) : 'menu-toggle';
   return tourTargetForStep(step);
 }
 
-function revealMenuAccountsTarget() {
-  if (typeof document === 'undefined') return;
-  const el = document.querySelector('[data-tour="menu-accounts"]');
+function revealMenuTarget(target: string | null) {
+  if (!target || typeof document === 'undefined') return;
+  const el = document.querySelector(`[data-tour="${target}"]`);
   if (!(el instanceof HTMLElement)) return;
   const list = el.parentElement;
   if (!(list instanceof HTMLElement)) return;
@@ -204,7 +205,7 @@ const OnboardingTour: React.FC<Props> = ({
         root.removeAttribute('data-onboarding-form');
         clearFormOverlayStyles();
       }
-      if (step === 'dashboard') {
+      if (step === 'dashboard' && view === 'dashboard') {
         const barTop = box.offsetTop + box.height - height - 12;
         const summary = document.querySelector('[data-tour="dashboard-summary"]');
         const result = document.querySelector('[data-tour="dashboard-result"]');
@@ -245,7 +246,7 @@ const OnboardingTour: React.FC<Props> = ({
       root.style.removeProperty('--tf-vv-height');
       root.style.removeProperty('--tf-vv-offset');
     };
-  }, [active, formOpen, step, language, keyboardOffset, viewportBox.height, viewportBox.offsetTop]);
+  }, [active, formOpen, step, view, language, keyboardOffset, viewportBox.height, viewportBox.offsetTop]);
 
   useEffect(() => {
     if (!active) {
@@ -260,8 +261,8 @@ const OnboardingTour: React.FC<Props> = ({
   }, [active]);
 
   useEffect(() => {
-    if (!active || step !== 'account' || view === 'accounts' || !menuOpen) return;
-    const reveal = () => revealMenuAccountsTarget();
+    if (!active || !needsMenuGuide(step, view) || !menuOpen) return;
+    const reveal = () => revealMenuTarget(menuTourTargetForStep(step));
     reveal();
     const soon = window.setTimeout(reveal, 80);
     const settled = window.setTimeout(reveal, 320);
@@ -305,12 +306,14 @@ const OnboardingTour: React.FC<Props> = ({
   if (!active || typeof document === 'undefined') return null;
 
   const expectedView = viewForOnboardingStep(step);
-  const menuLesson = needsAccountsMenuGuide(step, view);
+  const menuLesson = needsMenuGuide(step, view);
   const onExpectedView = step === 'welcome' || menuLesson || view === expectedView;
   const stepIndex =
     step === 'account' ? 1 : step === 'funds' ? 2 : step === 'transaction' ? 3 : step === 'dashboard' ? 4 : 0;
-  const accountsPage = t(language).nav.accounts;
-  const menuBody = (menuOpen ? copy.accountMenuPickBody : copy.accountMenuBody).replace('{page}', accountsPage);
+  const nav = t(language).nav;
+  const menuPage =
+    step === 'account' ? nav.accounts : step === 'funds' ? nav.funds : step === 'transaction' ? nav.history : nav.dashboard;
+  const menuBody = (menuOpen ? copy.accountMenuPickBody : copy.accountMenuBody).replace('{page}', menuPage);
 
   const title =
     step === 'welcome'
@@ -330,19 +333,19 @@ const OnboardingTour: React.FC<Props> = ({
   const body =
     step === 'welcome'
       ? copy.welcomeBody
-      : step === 'account'
-        ? menuLesson
-          ? menuBody
-          : copy.accountBody
-        : step === 'funds'
-          ? formOpen
-            ? copy.fundsFormBody
-            : copy.fundsBody
-          : step === 'transaction'
+      : menuLesson
+        ? menuBody
+        : step === 'account'
+          ? copy.accountBody
+          : step === 'funds'
             ? formOpen
-              ? copy.transactionFormBody
-              : copy.transactionBody
-            : copy.dashboardBody;
+              ? copy.fundsFormBody
+              : copy.fundsBody
+            : step === 'transaction'
+              ? formOpen
+                ? copy.transactionFormBody
+                : copy.transactionBody
+              : copy.dashboardBody;
 
   const hole =
     rect && !formOpen
@@ -426,7 +429,7 @@ const OnboardingTour: React.FC<Props> = ({
                   {copy.start}
                 </button>
               )}
-              {step === 'dashboard' && (
+              {step === 'dashboard' && view === 'dashboard' && (
                 <button
                   type="button"
                   onClick={onFinish}

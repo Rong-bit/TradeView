@@ -756,7 +756,7 @@ A: Bei **Basiswährung TWD** zeigt **Detaillierte Statistiken** den Fortschritt 
     accountTitle: 'Konto anlegen',
     accountMenuBody: 'Oeffnen Sie das Menue oben links und tippen Sie auf {page}.',
     accountMenuPickBody: 'Das Menue ist offen. Tippen Sie auf {page}.',
-    accountBody: 'Geben Sie oben einen Kontonamen ein und tippen Sie auf Hinzufuegen. Danach geht es automatisch weiter.',
+    accountBody: 'Geben Sie oben einen Kontonamen ein und tippen Sie auf Hinzufuegen.',
     fundsTitle: 'Geld einzahlen',
     fundsBody: 'Tippen Sie auf Eintrag hinzufuegen, lassen Sie die Art auf Einzahlung, geben Sie den Betrag ein und speichern Sie.',
     fundsFormTitle: 'Geldeintrag ausfuellen',

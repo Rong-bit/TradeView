@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   parseOnboardingRecord,
-  needsAccountsMenuGuide,
+  menuTourTargetForStep,
+  needsMenuGuide,
   resolveOnboardingStep,
-  shouldAutoOpenOnboardingView,
   shouldAutoStartOnboarding,
 } from './onboarding';
 
@@ -76,21 +76,24 @@ describe('resolveOnboardingStep', () => {
   });
 });
 
-describe('shouldAutoOpenOnboardingView', () => {
-  it('leaves the account step for the user to open from the menu', () => {
-    expect(shouldAutoOpenOnboardingView('welcome')).toBe(false);
-    expect(shouldAutoOpenOnboardingView('account')).toBe(false);
-    expect(shouldAutoOpenOnboardingView('funds')).toBe(true);
-    expect(shouldAutoOpenOnboardingView('transaction')).toBe(true);
-    expect(shouldAutoOpenOnboardingView('dashboard')).toBe(true);
+describe('needsMenuGuide', () => {
+  it('asks for the menu until the matching page is open', () => {
+    expect(needsMenuGuide('account', 'dashboard')).toBe(true);
+    expect(needsMenuGuide('account', 'accounts')).toBe(false);
+    expect(needsMenuGuide('funds', 'accounts')).toBe(true);
+    expect(needsMenuGuide('funds', 'funds')).toBe(false);
+    expect(needsMenuGuide('transaction', 'funds')).toBe(true);
+    expect(needsMenuGuide('transaction', 'history')).toBe(false);
+    expect(needsMenuGuide('dashboard', 'history')).toBe(true);
+    expect(needsMenuGuide('dashboard', 'dashboard')).toBe(false);
+    expect(needsMenuGuide('welcome', 'dashboard')).toBe(false);
   });
-});
 
-describe('needsAccountsMenuGuide', () => {
-  it('asks for the menu until the accounts page is open', () => {
-    expect(needsAccountsMenuGuide('account', 'dashboard')).toBe(true);
-    expect(needsAccountsMenuGuide('account', 'accounts')).toBe(false);
-    expect(needsAccountsMenuGuide('funds', 'dashboard')).toBe(false);
+  it('points each step at its menu item', () => {
+    expect(menuTourTargetForStep('account')).toBe('menu-accounts');
+    expect(menuTourTargetForStep('funds')).toBe('menu-funds');
+    expect(menuTourTargetForStep('transaction')).toBe('menu-history');
+    expect(menuTourTargetForStep('dashboard')).toBe('menu-dashboard');
   });
 });
 

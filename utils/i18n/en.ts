@@ -849,7 +849,7 @@ A: When **base currency is TWD**, the Dashboard **Detailed Statistics** section 
     accountTitle: 'Add an account',
     accountMenuBody: 'Open the menu in the top left, then tap {page}.',
     accountMenuPickBody: 'The menu is open. Tap {page}.',
-    accountBody: 'Enter an account name in the form above, then tap Add. The guide continues after the account is saved.',
+    accountBody: 'Enter an account name in the form above, then tap Add.',
     fundsTitle: 'Import funds',
     fundsBody: 'Tap Add Record, keep the type as Deposit, enter an amount, then save and confirm.',
     fundsFormTitle: 'Fill in the fund record',
