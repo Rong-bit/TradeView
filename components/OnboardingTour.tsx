@@ -100,19 +100,24 @@ function revealMenuTarget(target: string | null) {
   if (!target || typeof document === 'undefined') return;
   const el = document.querySelector(`[data-tour="${target}"]`);
   if (!(el instanceof HTMLElement)) return;
+  const panel = el.closest('[data-onboarding-menu-panel="true"]');
   const list = el.parentElement;
-  if (!(list instanceof HTMLElement)) return;
+  const scroller =
+    panel instanceof HTMLElement && panel.scrollHeight > panel.clientHeight + 1
+      ? panel
+      : list;
+  if (!(scroller instanceof HTMLElement)) return;
   const elRect = el.getBoundingClientRect();
-  const listRect = list.getBoundingClientRect();
+  const scrollerRect = scroller.getBoundingClientRect();
   const bar = document.querySelector('[data-onboarding-tour="true"] [role="dialog"]');
-  const barTop = bar instanceof HTMLElement ? bar.getBoundingClientRect().top : listRect.bottom;
-  const visibleBottom = Math.min(listRect.bottom, barTop) - 4;
-  if (elRect.top >= listRect.top + 4 && elRect.bottom <= visibleBottom) return;
+  const barTop = bar instanceof HTMLElement ? bar.getBoundingClientRect().top : scrollerRect.bottom;
+  const visibleBottom = Math.min(scrollerRect.bottom, barTop) - 4;
+  if (elRect.top >= scrollerRect.top + 4 && elRect.bottom <= visibleBottom) return;
   const delta =
-    elRect.top < listRect.top + 4
-      ? elRect.top - listRect.top - 8
+    elRect.top < scrollerRect.top + 4
+      ? elRect.top - scrollerRect.top - 8
       : elRect.bottom - visibleBottom + 8;
-  list.scrollTop += delta;
+  scroller.scrollTop += delta;
 }
 
 function readTargetRect(target: string | null): TargetRect | null {
@@ -144,6 +149,7 @@ const OnboardingTour: React.FC<Props> = ({
   const [viewportBox, setViewportBox] = useState(readVisualViewport);
   const [shortScreen, setShortScreen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuGuideLeft, setMenuGuideLeft] = useState(0);
   const barRef = useRef<HTMLDivElement>(null);
   const keyboardOffset = viewportBox.bottomGap;
 
@@ -248,6 +254,7 @@ const OnboardingTour: React.FC<Props> = ({
       root.style.removeProperty('--tf-onboarding-bar-height');
       root.style.removeProperty('--tf-vv-height');
       root.style.removeProperty('--tf-vv-offset');
+      root.removeAttribute('data-onboarding-menu-stack');
     };
   }, [active, formOpen, step, view, language, keyboardOffset, viewportBox.height, viewportBox.offsetTop]);
 
@@ -262,6 +269,43 @@ const OnboardingTour: React.FC<Props> = ({
     observer.observe(document.body, { childList: true, subtree: true });
     return () => observer.disconnect();
   }, [active]);
+
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    if (!active || !menuOpen) {
+      setMenuGuideLeft(0);
+      root.removeAttribute('data-onboarding-menu-stack');
+      return;
+    }
+    const placeGuide = () => {
+      const panel = document.querySelector('[data-onboarding-menu-panel="true"]');
+      if (!(panel instanceof HTMLElement)) return;
+      const menuRight = panel.getBoundingClientRect().width;
+      const width = window.innerWidth;
+      const cardWidth = Math.min(768, Math.max(0, width - 16));
+      const centeredLeft = (width - cardWidth) / 2;
+      if (centeredLeft >= menuRight + 8) {
+        setMenuGuideLeft(0);
+        root.removeAttribute('data-onboarding-menu-stack');
+        return;
+      }
+      if (width - menuRight >= 400) {
+        setMenuGuideLeft(Math.round(menuRight));
+        root.removeAttribute('data-onboarding-menu-stack');
+        return;
+      }
+      setMenuGuideLeft(0);
+      root.setAttribute('data-onboarding-menu-stack', '1');
+    };
+    placeGuide();
+    const settled = window.setTimeout(placeGuide, 320);
+    window.addEventListener('resize', placeGuide);
+    return () => {
+      window.clearTimeout(settled);
+      window.removeEventListener('resize', placeGuide);
+      root.removeAttribute('data-onboarding-menu-stack');
+    };
+  }, [active, menuOpen]);
 
   useEffect(() => {
     if (!active || !needsMenuGuide(step, view) || !menuOpen) return;
@@ -437,9 +481,10 @@ const OnboardingTour: React.FC<Props> = ({
 
       <div
         ref={barRef}
-        className="pointer-events-auto absolute left-0 right-0 px-2 pt-1 sm:px-3 sm:pt-2"
+        className="pointer-events-auto absolute right-0 px-2 pt-1 sm:px-3 sm:pt-2"
         style={{
           pointerEvents: 'auto',
+          left: menuOpen ? menuGuideLeft : 0,
           bottom: viewportBox.bottomGap,
           paddingBottom: keyboardOffset > 0 ? 8 : 'max(8px, env(safe-area-inset-bottom, 0px))',
         }}

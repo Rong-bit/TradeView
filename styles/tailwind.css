@@ -189,6 +189,19 @@ html[data-onboarding-active='1'] body {
   padding-bottom: var(--tf-onboarding-bar-height, 9rem);
 }
 
+/* 手機選單幾乎佔滿寬度時，引導留在底部，選單停在引導上方，文字維持原本大小 */
+html[data-onboarding-menu-stack='1'] [data-onboarding-menu-panel='true'] {
+  height: calc(100% - var(--tf-onboarding-bar-height, 9rem));
+  max-height: calc(100% - var(--tf-onboarding-bar-height, 9rem));
+  align-self: flex-start;
+  overflow-y: auto;
+}
+
+html[data-onboarding-menu-stack='1'] [data-onboarding-menu-panel='true'] > .overflow-y-auto {
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
 
 @media (max-width: 640px) {
   html[data-onboarding-form='1'] .fixed.inset-0.z-50 > div .overflow-y-auto,
