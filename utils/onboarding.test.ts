@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   parseOnboardingRecord,
+  needsAccountsMenuGuide,
   resolveOnboardingStep,
+  shouldAutoOpenOnboardingView,
   shouldAutoStartOnboarding,
 } from './onboarding';
 
@@ -71,6 +73,24 @@ describe('resolveOnboardingStep', () => {
     expect(
       resolveOnboardingStep({ accountCount: 1, cashFlowCount: 1, transactionCount: 1 }, 'transaction')
     ).toBe('dashboard');
+  });
+});
+
+describe('shouldAutoOpenOnboardingView', () => {
+  it('leaves the account step for the user to open from the menu', () => {
+    expect(shouldAutoOpenOnboardingView('welcome')).toBe(false);
+    expect(shouldAutoOpenOnboardingView('account')).toBe(false);
+    expect(shouldAutoOpenOnboardingView('funds')).toBe(true);
+    expect(shouldAutoOpenOnboardingView('transaction')).toBe(true);
+    expect(shouldAutoOpenOnboardingView('dashboard')).toBe(true);
+  });
+});
+
+describe('needsAccountsMenuGuide', () => {
+  it('asks for the menu until the accounts page is open', () => {
+    expect(needsAccountsMenuGuide('account', 'dashboard')).toBe(true);
+    expect(needsAccountsMenuGuide('account', 'accounts')).toBe(false);
+    expect(needsAccountsMenuGuide('funds', 'dashboard')).toBe(false);
   });
 });
 

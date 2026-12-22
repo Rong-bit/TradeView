@@ -660,6 +660,7 @@ const AuthenticatedApp: React.FC<Props> = ({ session }) => {
                     <button
                       type="button"
                       id="mobile-menu-toggle-button"
+                      data-tour="menu-toggle"
                       aria-label={isMobileMenuOpen ? 'Close Menu' : 'Open Menu'}
                       aria-expanded={isMobileMenuOpen}
                       onClick={e => {
@@ -884,6 +885,7 @@ const AuthenticatedApp: React.FC<Props> = ({ session }) => {
               >
                 <div
                   className="app-chrome-header w-80 h-full shadow-2xl flex flex-col animate-slide-right"
+                  data-onboarding-menu-panel="true"
                   onClick={e => e.stopPropagation()}
                   style={{
                     maxWidth: '85vw',
@@ -948,6 +950,7 @@ const AuthenticatedApp: React.FC<Props> = ({ session }) => {
                       <button
                         key={v}
                         type="button"
+                        data-tour={v === 'accounts' ? 'menu-accounts' : undefined}
                         onClick={() => {
                           if (v === 'history' || v === 'funds') {
                             scrollToTopAfterMenuCloseRef.current = true;

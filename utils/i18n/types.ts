@@ -732,6 +732,8 @@ export interface Translations {
     finish: string;
     stepLabel: string;
     accountTitle: string;
+    accountMenuBody: string;
+    accountMenuPickBody: string;
     accountBody: string;
     fundsTitle: string;
     fundsBody: string;
