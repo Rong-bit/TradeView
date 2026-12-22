@@ -804,20 +804,20 @@ const TransactionForm: React.FC<Props> = ({ onAdd, onUpdate, onClose, editingTra
 
       <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 animate-fade-in overflow-y-auto">
         <div className="bg-white dark:bg-slate-800 rounded-xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-hidden flex flex-col my-auto">
-          <div className="bg-slate-900 p-4 flex justify-between items-center shrink-0">
+          <div className="bg-slate-900 p-3 sm:p-4 flex justify-between items-center shrink-0">
             <h2 className="text-white font-bold text-lg">{isEditing ? tf.editTransaction : tf.addTransaction}</h2>
             <button onClick={onClose} className="text-slate-400 hover:text-white">&times;</button>
           </div>
         
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
-          <div className="p-3 sm:p-6 space-y-3 sm:space-y-4 overflow-y-auto flex-1 min-h-0">
+          <div className="p-3 sm:p-6 space-y-1.5 sm:space-y-4 overflow-y-auto flex-1 min-h-0">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-4">
             <div>
               <label className="block text-sm font-medium text-slate-700">{tf.date}</label>
               <input 
                 type="date" name="date" required
                 value={formData.date} onChange={handleChange}
-                className={`mt-1 w-full border border-slate-300 rounded-md p-2 focus:ring-accent focus:border-accent ${FORM_FIELD_THEME}`}
+                className={`mt-1 w-full border border-slate-300 rounded-md p-2 max-sm:py-1.5 focus:ring-accent focus:border-accent ${FORM_FIELD_THEME}`}
               />
             </div>
              <div>
@@ -825,7 +825,7 @@ const TransactionForm: React.FC<Props> = ({ onAdd, onUpdate, onClose, editingTra
               <select 
                 name="accountId" required
                 value={formData.accountId} onChange={handleChange}
-                className={`mt-1 w-full border border-slate-300 rounded-md p-2 ${FORM_FIELD_THEME}`}
+                className={`mt-1 w-full border border-slate-300 rounded-md p-2 max-sm:py-1.5 ${FORM_FIELD_THEME}`}
               >
                 {accounts.map(a => (
                   <option key={a.id} value={a.id}>{a.name} ({a.currency})</option>
@@ -840,7 +840,7 @@ const TransactionForm: React.FC<Props> = ({ onAdd, onUpdate, onClose, editingTra
               <select 
                 name="market" 
                 value={formData.market} onChange={handleChange}
-                className={`mt-1 w-full border border-slate-300 rounded-md p-2 ${FORM_FIELD_THEME}`}
+                className={`mt-1 w-full border border-slate-300 rounded-md p-2 max-sm:py-1.5 ${FORM_FIELD_THEME}`}
               >
                 <option value={Market.TW}>{tf.marketTW}</option>
                 <option value={Market.US}>{tf.marketUS}</option>
@@ -865,7 +865,7 @@ const TransactionForm: React.FC<Props> = ({ onAdd, onUpdate, onClose, editingTra
               <input 
                 type="text" name="ticker" required placeholder={tf.tickerPlaceholder}
                 value={formData.ticker} onChange={handleChange}
-                className={`mt-1 w-full border border-slate-300 rounded-md p-2 uppercase ${FORM_FIELD_THEME}`}
+                className={`mt-1 w-full border border-slate-300 rounded-md p-2 max-sm:py-1.5 uppercase ${FORM_FIELD_THEME}`}
               />
             </div>
           </div>
@@ -876,7 +876,7 @@ const TransactionForm: React.FC<Props> = ({ onAdd, onUpdate, onClose, editingTra
               <select 
                 name="type" 
                 value={formData.type} onChange={handleChange}
-                className={`mt-1 w-full border border-slate-300 rounded-md p-2 ${FORM_FIELD_THEME}`}
+                className={`mt-1 w-full border border-slate-300 rounded-md p-2 max-sm:py-1.5 ${FORM_FIELD_THEME}`}
               >
                 {transactionTypeOptions.map(type => (
                   <option key={type} value={type}>
@@ -896,7 +896,7 @@ const TransactionForm: React.FC<Props> = ({ onAdd, onUpdate, onClose, editingTra
                 type="number" inputMode={INPUT_MODE_DECIMAL} name="price" required step="any" min="0"
                 value={formData.price} onChange={handleChange}
                 placeholder={formData.type === TransactionType.CASH_DIVIDEND ? tf.placeholderQuantity : tf.placeholderPrice}
-                className={`mt-1 w-full border border-slate-300 rounded-md p-2 ${FORM_FIELD_THEME}`}
+                className={`mt-1 w-full border border-slate-300 rounded-md p-2 max-sm:py-1.5 ${FORM_FIELD_THEME}`}
               />
             </div>
           </div>
@@ -911,7 +911,7 @@ const TransactionForm: React.FC<Props> = ({ onAdd, onUpdate, onClose, editingTra
                   required
                   value={targetAccountId}
                   onChange={e => setTargetAccountId(e.target.value)}
-                  className={`mt-1 w-full border border-slate-300 rounded-md p-2 ${FORM_FIELD_THEME}`}
+                  className={`mt-1 w-full border border-slate-300 rounded-md p-2 max-sm:py-1.5 ${FORM_FIELD_THEME}`}
                 >
                   <option value="">{tf.targetAccountPlaceholder}</option>
                   {accounts
@@ -934,7 +934,7 @@ const TransactionForm: React.FC<Props> = ({ onAdd, onUpdate, onClose, editingTra
                 value={formData.type === TransactionType.CASH_DIVIDEND ? '1' : formData.quantity}
                 onChange={handleChange}
                 disabled={formData.type === TransactionType.CASH_DIVIDEND}
-                className={`mt-1 w-full border border-slate-300 rounded-md p-2 ${FORM_FIELD_THEME} ${formData.type === TransactionType.CASH_DIVIDEND ? 'bg-slate-100 cursor-not-allowed dark:bg-slate-700' : ''}`}
+                className={`mt-1 w-full border border-slate-300 rounded-md p-2 max-sm:py-1.5 ${FORM_FIELD_THEME} ${formData.type === TransactionType.CASH_DIVIDEND ? 'bg-slate-100 cursor-not-allowed dark:bg-slate-700' : ''}`}
               />
               {isTransferOutMode && formData.ticker.trim() && (
                 <div className="mt-1 text-xs text-slate-500">
@@ -949,7 +949,7 @@ const TransactionForm: React.FC<Props> = ({ onAdd, onUpdate, onClose, editingTra
               <input 
                 type="number" inputMode={INPUT_MODE_DECIMAL} name="fees" step="0.01" min="0"
                 value={formData.fees} onChange={handleChange}
-                className={`mt-1 w-full border border-slate-300 rounded-md p-2 ${FORM_FIELD_THEME}`}
+                className={`mt-1 w-full border border-slate-300 rounded-md p-2 max-sm:py-1.5 ${FORM_FIELD_THEME}`}
               />
             </div>
           </div>
@@ -959,7 +959,7 @@ const TransactionForm: React.FC<Props> = ({ onAdd, onUpdate, onClose, editingTra
             <input 
               type="text" name="note"
               value={formData.note} onChange={handleChange}
-              className={`mt-1 w-full border border-slate-300 rounded-md p-2 ${FORM_FIELD_THEME}`}
+              className={`mt-1 w-full border border-slate-300 rounded-md p-2 max-sm:py-1.5 ${FORM_FIELD_THEME}`}
             />
           </div>
 
@@ -980,7 +980,7 @@ const TransactionForm: React.FC<Props> = ({ onAdd, onUpdate, onClose, editingTra
           )}
 
           </div>
-          <div className="px-4 sm:px-6 py-3 flex gap-3 shrink-0 border-t border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800">
+          <div className="px-4 sm:px-6 py-2 sm:py-3 flex gap-3 shrink-0 border-t border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800">
              <button 
               type="button" onClick={onClose}
               className="flex-1 px-4 py-2 border border-slate-300 text-slate-700 rounded-md hover:bg-slate-50"

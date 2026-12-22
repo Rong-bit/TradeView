@@ -55,6 +55,7 @@ const OnboardingTour: React.FC<Props> = ({
   const copy = t(language).onboarding;
   const [rect, setRect] = useState<TargetRect | null>(null);
   const [keyboardOffset, setKeyboardOffset] = useState(0);
+  const [shortScreen, setShortScreen] = useState(false);
   const barRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
@@ -127,6 +128,14 @@ const OnboardingTour: React.FC<Props> = ({
       root.style.removeProperty('--tf-onboarding-bar-height');
     };
   }, [active, formOpen, step, language, keyboardOffset]);
+
+  useEffect(() => {
+    if (!active) return;
+    const syncShortScreen = () => setShortScreen(window.innerHeight < 760 && window.innerWidth < 768);
+    syncShortScreen();
+    window.addEventListener('resize', syncShortScreen);
+    return () => window.removeEventListener('resize', syncShortScreen);
+  }, [active]);
 
   useEffect(() => {
     if (!active) return;
@@ -246,7 +255,9 @@ const OnboardingTour: React.FC<Props> = ({
               <h2 id="onboarding-title" className="text-sm font-bold text-slate-800 dark:text-slate-100 sm:text-base">
                 {title}
               </h2>
-              <p className="mt-1 text-xs leading-snug text-slate-600 dark:text-slate-300 sm:text-sm sm:leading-relaxed">{body}</p>
+              {!(formOpen && shortScreen) && (
+                <p className="mt-1 text-xs leading-snug text-slate-600 dark:text-slate-300 sm:text-sm sm:leading-relaxed">{body}</p>
+              )}
               {!onExpectedView && (
                 <button
                   type="button"
