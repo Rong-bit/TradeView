@@ -698,7 +698,7 @@ const TransactionForm: React.FC<Props> = ({ onAdd, onUpdate, onClose, editingTra
                 <button
                   type="button"
                   onClick={() => setTransferValidationMessage(null)}
-                  className="px-4 py-2 bg-slate-900 text-white rounded-md hover:bg-slate-800"
+                  className="px-4 py-2 app-primary-btn rounded-md"
                 >
                   {translations.common.confirm}
                 </button>
@@ -710,7 +710,7 @@ const TransactionForm: React.FC<Props> = ({ onAdd, onUpdate, onClose, editingTra
       {showConfirmDialog && pendingTransaction && (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-[60] overflow-y-auto">
           <div className="bg-white dark:bg-slate-800 rounded-xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-hidden flex flex-col my-auto">
-            <div className="bg-slate-900 p-4 shrink-0">
+            <div className="app-modal-header p-4 shrink-0">
               <h3 className="text-white font-bold text-lg">{tf.confirmTitle}</h3>
             </div>
             <div className="p-6 space-y-3 overflow-y-auto flex-1 min-h-0">
@@ -792,7 +792,7 @@ const TransactionForm: React.FC<Props> = ({ onAdd, onUpdate, onClose, editingTra
                 <button
                   type="button"
                   onClick={confirmAndSave}
-                  className="flex-1 px-4 py-2 bg-slate-900 text-white rounded-md hover:bg-slate-800"
+                  className="flex-1 px-4 py-2 app-primary-btn rounded-md"
                 >
                   {tf.confirmSave}
                 </button>
@@ -804,7 +804,7 @@ const TransactionForm: React.FC<Props> = ({ onAdd, onUpdate, onClose, editingTra
 
       <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 animate-fade-in overflow-y-auto">
         <div className="bg-white dark:bg-slate-800 rounded-xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-hidden flex flex-col my-auto">
-          <div className="bg-slate-900 p-4 flex justify-between items-center shrink-0">
+          <div className="app-modal-header p-4 flex justify-between items-center shrink-0">
             <h2 className="text-white font-bold text-lg">{isEditing ? tf.editTransaction : tf.addTransaction}</h2>
             <button onClick={onClose} className="text-slate-400 hover:text-white">&times;</button>
           </div>
@@ -812,7 +812,7 @@ const TransactionForm: React.FC<Props> = ({ onAdd, onUpdate, onClose, editingTra
         <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto flex-1 min-h-0">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700">{tf.date}</label>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">{tf.date}</label>
               <input 
                 type="date" name="date" required
                 value={formData.date} onChange={handleChange}
@@ -820,7 +820,7 @@ const TransactionForm: React.FC<Props> = ({ onAdd, onUpdate, onClose, editingTra
               />
             </div>
              <div>
-              <label className="block text-sm font-medium text-slate-700">{tf.account}</label>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">{tf.account}</label>
               <select 
                 name="accountId" required
                 value={formData.accountId} onChange={handleChange}
@@ -835,7 +835,7 @@ const TransactionForm: React.FC<Props> = ({ onAdd, onUpdate, onClose, editingTra
 
           <div className="grid grid-cols-2 gap-4">
              <div>
-              <label className="block text-sm font-medium text-slate-700">{tf.market}</label>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">{tf.market}</label>
               <select 
                 name="market" 
                 value={formData.market} onChange={handleChange}
@@ -860,7 +860,7 @@ const TransactionForm: React.FC<Props> = ({ onAdd, onUpdate, onClose, editingTra
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700">{tf.ticker}</label>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">{tf.ticker}</label>
               <input 
                 type="text" name="ticker" required placeholder={tf.tickerPlaceholder}
                 value={formData.ticker} onChange={handleChange}
@@ -871,7 +871,7 @@ const TransactionForm: React.FC<Props> = ({ onAdd, onUpdate, onClose, editingTra
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700">{tf.category}</label>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">{tf.category}</label>
               <select 
                 name="type" 
                 value={formData.type} onChange={handleChange}
@@ -885,7 +885,7 @@ const TransactionForm: React.FC<Props> = ({ onAdd, onUpdate, onClose, editingTra
               </select>
             </div>
              <div>
-              <label className="block text-sm font-medium text-slate-700">
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">
                 {formData.type === TransactionType.CASH_DIVIDEND
                   ? tf.placeholderQuantity
                   : tf.price}{' '}
@@ -904,7 +904,7 @@ const TransactionForm: React.FC<Props> = ({ onAdd, onUpdate, onClose, editingTra
             <div className="rounded-lg border border-indigo-200 bg-indigo-50/60 p-4 space-y-3">
               <div className="font-semibold text-slate-800">{tf.transferInSectionTitle}</div>
               <div>
-                <label className="block text-sm font-medium text-slate-700">{tf.targetAccount}</label>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">{tf.targetAccount}</label>
                 <select
                   name="targetAccountId"
                   required
@@ -925,7 +925,7 @@ const TransactionForm: React.FC<Props> = ({ onAdd, onUpdate, onClose, editingTra
 
           <div className="grid grid-cols-2 gap-4">
              <div>
-              <label className="block text-sm font-medium text-slate-700">
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">
                 {formData.type === TransactionType.CASH_DIVIDEND ? tf.quantityFixed : tf.quantity}
               </label>
               <input 
@@ -944,7 +944,7 @@ const TransactionForm: React.FC<Props> = ({ onAdd, onUpdate, onClose, editingTra
               )}
             </div>
              <div>
-              <label className="block text-sm font-medium text-slate-700">{tf.fees}</label>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">{tf.fees}</label>
               <input 
                 type="number" inputMode={INPUT_MODE_DECIMAL} name="fees" step="0.01" min="0"
                 value={formData.fees} onChange={handleChange}
@@ -954,7 +954,7 @@ const TransactionForm: React.FC<Props> = ({ onAdd, onUpdate, onClose, editingTra
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700">{tf.note}</label>
+            <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">{tf.note}</label>
             <input 
               type="text" name="note"
               value={formData.note} onChange={handleChange}
@@ -981,13 +981,13 @@ const TransactionForm: React.FC<Props> = ({ onAdd, onUpdate, onClose, editingTra
           <div className="pt-4 flex gap-3">
              <button 
               type="button" onClick={onClose}
-              className="flex-1 px-4 py-2 border border-slate-300 text-slate-700 rounded-md hover:bg-slate-50"
+              className="flex-1 px-4 py-2 border border-slate-300 text-slate-700 dark:text-slate-200 rounded-md hover:bg-slate-50 dark:hover:bg-slate-700"
             >
               {tf.cancel}
             </button>
             <button 
               type="submit"
-              className="flex-1 px-4 py-2 bg-slate-900 text-white rounded-md hover:bg-slate-800"
+              className="flex-1 px-4 py-2 app-primary-btn rounded-md"
             >
               {isEditing ? tf.updateTransaction : tf.saveTransaction}
             </button>
