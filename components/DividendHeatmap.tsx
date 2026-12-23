@@ -12,8 +12,8 @@ import type {
   TwEtfDistributionComposition,
 } from '../services/moneydjService';
 import {
+  assignCashDividendTxIdsToPendingRecords,
   listAccountTickerQuantitiesAtExDate,
-  tickerHasRecordedCashDividendInExMonth,
 } from '../utils/dividendMatching';
 import { formatLocalYmd } from '../utils/recurringDeposits';
 import {
@@ -186,13 +186,6 @@ function colorForAmount(amount: number, maxAmount: number): string {
 function textColorForAmount(amount: number, maxAmount: number): string {
   if (amount === 0) return '#94a3b8';
   return (amount / maxAmount) > 0.5 ? '#78350f' : '#92400e';
-}
-
-/** 除息日 YYYY-MM-DD 的本地年月（避免 UTC 切日誤差） */
-function exYmdYearMonth(ymd: string): { year: number; month: number } | null {
-  const d = new Date(`${ymd}T12:00:00`);
-  if (Number.isNaN(d.getTime())) return null;
-  return { year: d.getFullYear(), month: d.getMonth() };
 }
 
 type CashDividendEntry = {
@@ -480,7 +473,8 @@ const DividendHeatmap: React.FC = () => {
   }, [cashDividendEntries, fullGrid, selectedTickerKey, selectedAccountId]);
 
   /**
-   * 今年已除息、除息日前一日結束時該帳戶有持股、且「該 ticker」在除息月尚無實績（不影響同月其他股票）。
+   * 今年已除息、除息日前一日結束時該帳戶有持股、且該帳戶尚未入帳「這一筆」配息。
+   * 同月可有多筆（例如 BNDW 12 月月配＋年底配）；已記錄的交易只一對一消耗對應那一筆。
    * （除息日當天買進不計入，與美股／ETF 配息資格一致。）
    */
   const pendingActualRows = useMemo((): PendingActualRow[] => {
@@ -494,13 +488,14 @@ const DividendHeatmap: React.FC = () => {
       const list = actualDividendsMap[key];
       if (!list || list === 'loading') continue;
 
+      const eligible: Array<{
+        rec: ActualDividendRecord;
+        holdersAtEx: Array<{ accountId: string; quantity: number }>;
+      }> = [];
+
       for (const rec of list) {
         if (rec.exDate > todayYmd) continue;
         if (rec.exDate < yearStartYmd) continue;
-
-        const exYm = exYmdYearMonth(rec.exDate);
-        if (!exYm) continue;
-        const recordedTickersInMonth = fullGrid[exYm.year]?.[exYm.month]?.tickers;
 
         const holdersAtEx = listAccountTickerQuantitiesAtExDate(
           transactions,
@@ -511,19 +506,34 @@ const DividendHeatmap: React.FC = () => {
           rec.exDate
         );
         if (holdersAtEx.length === 0) continue;
+        eligible.push({ rec, holdersAtEx });
+      }
 
+      const accountIds = new Set<string>();
+      for (const item of eligible) {
+        for (const acct of item.holdersAtEx) accountIds.add(acct.accountId);
+      }
+
+      const matchedExDatesByAccount = new Map<string, Set<string>>();
+      for (const accountId of accountIds) {
+        const recsForAccount = eligible
+          .filter(item => item.holdersAtEx.some(acct => acct.accountId === accountId))
+          .map(item => ({ exDate: item.rec.exDate, payDate: item.rec.payDate }));
+        matchedExDatesByAccount.set(
+          accountId,
+          assignCashDividendTxIdsToPendingRecords(
+            transactions,
+            ticker,
+            market,
+            accountId,
+            recsForAccount
+          )
+        );
+      }
+
+      for (const { rec, holdersAtEx } of eligible) {
         for (const acct of holdersAtEx) {
-          if (
-            tickerHasRecordedCashDividendInExMonth(
-              transactions,
-              recordedTickersInMonth,
-              ticker,
-              rec.exDate,
-              market,
-              acct.accountId,
-              rec.payDate
-            )
-          ) {
+          if (matchedExDatesByAccount.get(acct.accountId)?.has(rec.exDate)) {
             continue;
           }
 
@@ -555,7 +565,7 @@ const DividendHeatmap: React.FC = () => {
         a.accountId.localeCompare(b.accountId)
     );
     return rows;
-  }, [dividendRequests, actualDividendsMap, transactions, cashFlows, accounts, fullGrid]);
+  }, [dividendRequests, actualDividendsMap, transactions, cashFlows, accounts]);
 
   const visiblePendingRows = useMemo(
     () => pendingActualRows.filter(row => !dismissedPendingKeys.has(row.key)),

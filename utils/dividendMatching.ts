@@ -24,10 +24,13 @@ export function normalizeDividendTicker(ticker: string): string {
   return ticker.trim().toUpperCase().replace(/^TPE:/i, '');
 }
 
+/** 待確認配息與既有現金股利交易的最大日期距離（除息日或發放日）。台股發放日常跨月，需大於一個月。 */
+export const PENDING_DIVIDEND_MATCH_MAX_DAYS = 21;
+
 /**
  * 判斷某個 ticker + 除息日，使用者是否已經有對應的 CASH_DIVIDEND 交易紀錄。
  * 因使用者可能用「除息日」或「發放日」記錄，兩者通常相差 1–2 週，預設容忍 ±14 天。
- * （目前畫面以月份為基準的判定見 findExistingCashDividendInSameMonth；此函式保留供其他模組沿用。）
+ * （待確認清單改以 assignCashDividendTxIdsToPendingRecords 做一對一比對。）
  */
 export function findExistingCashDividendTx(
   transactions: Transaction[],
@@ -50,8 +53,9 @@ export function findExistingCashDividendTx(
  * 與熱力圖月份顯示對齊的「已記錄」判定：只要該 ticker 在「給定日期的同年同月」
  * 已存在任一筆 CASH_DIVIDEND 交易，就視為已記錄。
  *
- * 之所以採月份（而非 ±N 天）為基準，是要呼應使用者的直覺：
- * 「熱力圖上那個月已經顯示了實績琥珀色 → 不需再列入待確認」。
+ * 月配／同月多次配息（例如 BNDW 每年 12 月常有兩筆）不可用此函式決定待確認清單，
+ * 否則記過其中一筆就會把同月另一筆整月擋掉。待確認請改用
+ * assignCashDividendTxIdsToPendingRecords。
  *
  * 可選 accountId：傳入時只匹配該帳戶下的交易。多帳戶持有同 ticker 時，
  * 才能讓「甲證券已記錄、乙證券尚未記錄」分別判定。
@@ -103,6 +107,91 @@ export function tickerHasRecordedCashDividendInExMonth(
   return Object.entries(recordedTickersInMonth).some(
     ([t, amt]) => normalizeDividendTicker(t) === norm && amt > 0
   );
+}
+
+/** 交易日距離該筆配息除息日／發放日的較近天數；超過上限則不相配。 */
+export function pendingDividendMatchDistanceDays(
+  txDateYmd: string,
+  exDateYmd: string,
+  payDateYmd?: string,
+  maxDays = PENDING_DIVIDEND_MATCH_MAX_DAYS
+): number | null {
+  const txDate = (txDateYmd || '').slice(0, 10);
+  const exDate = (exDateYmd || '').slice(0, 10);
+  if (!txDate || !exDate) return null;
+  let best = daysBetweenIso(txDate, exDate);
+  const payDate = (payDateYmd || '').slice(0, 10);
+  if (payDate && payDate !== exDate) {
+    best = Math.min(best, daysBetweenIso(txDate, payDate));
+  }
+  if (!Number.isFinite(best) || best > maxDays) return null;
+  return best;
+}
+
+export interface PendingDividendMatchRecord {
+  exDate: string;
+  payDate?: string;
+}
+
+/**
+ * 將既有現金股利交易一對一指派給待確認配息。
+ * 同一帳戶、同一 ticker 同月有兩筆配息時，記過其中一筆只消耗那一筆，另一筆仍會列入待確認。
+ * 回傳已對上交易的除息日集合。
+ */
+export function assignCashDividendTxIdsToPendingRecords(
+  transactions: Transaction[],
+  ticker: string,
+  market: Market,
+  accountId: string,
+  records: PendingDividendMatchRecord[],
+  maxDays = PENDING_DIVIDEND_MATCH_MAX_DAYS
+): Set<string> {
+  const matchedExDates = new Set<string>();
+  if (!accountId || records.length === 0) return matchedExDates;
+
+  const upperTicker = normalizeDividendTicker(ticker);
+  const candidates: Transaction[] = [];
+  for (const tx of transactions) {
+    if (tx.type !== TransactionType.CASH_DIVIDEND) continue;
+    if (normalizeDividendTicker(tx.ticker) !== upperTicker) continue;
+    if (tx.market !== market) continue;
+    if (tx.accountId !== accountId) continue;
+    if (!(tx.date || '').slice(0, 10)) continue;
+    candidates.push(tx);
+  }
+  if (candidates.length === 0) return matchedExDates;
+
+  const pairs: Array<{ recIndex: number; txIndex: number; distance: number }> = [];
+  for (let recIndex = 0; recIndex < records.length; recIndex++) {
+    const rec = records[recIndex];
+    for (let txIndex = 0; txIndex < candidates.length; txIndex++) {
+      const distance = pendingDividendMatchDistanceDays(
+        candidates[txIndex].date,
+        rec.exDate,
+        rec.payDate,
+        maxDays
+      );
+      if (distance == null) continue;
+      pairs.push({ recIndex, txIndex, distance });
+    }
+  }
+
+  pairs.sort(
+    (a, b) =>
+      a.distance - b.distance ||
+      a.recIndex - b.recIndex ||
+      a.txIndex - b.txIndex
+  );
+
+  const usedRec = new Set<number>();
+  const usedTx = new Set<number>();
+  for (const pair of pairs) {
+    if (usedRec.has(pair.recIndex) || usedTx.has(pair.txIndex)) continue;
+    usedRec.add(pair.recIndex);
+    usedTx.add(pair.txIndex);
+    matchedExDates.add(records[pair.recIndex].exDate);
+  }
+  return matchedExDates;
 }
 
 /**
